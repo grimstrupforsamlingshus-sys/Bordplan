@@ -1,0 +1,2335 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#1b1e23" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="format-detection" content="telephone=no" />
+<title>Sal &amp; bordopstilling (9,0 × 10,5 m)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style id="page-style">@page { size: A4 portrait; margin: 10mm; }</style>
+<style>
+  :root{
+    --ink:#1b1e23; --paper:#f6f7f9; --bg:#e9ebee; --card:#fff; --line:#d3d6db; --line2:#e6e8eb;
+    --muted:#646a73; --sky:#2f5597; --sky2:#4472c4; --em:#2f5597; --em2:#4472c4; --embg:#e8eef8;
+    --red:#b3362b; --redbg:#fbeeed; --tap:36px;
+    --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+    --sal:env(safe-area-inset-left,0px); --sar:env(safe-area-inset-right,0px);
+  }
+  @media (pointer:coarse){ :root{ --tap:44px; } }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; height:100%; }
+  body{ font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; background:var(--bg); color:var(--ink);
+        -webkit-text-size-adjust:100%; text-size-adjust:100%; overscroll-behavior:none; }
+  .mono{ font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif; font-variant-numeric:tabular-nums; }
+  .hidden{ display:none !important; }
+
+  #app{ display:flex; flex-direction:column; height:100vh; height:100dvh; overflow:hidden; user-select:none; -webkit-user-select:none; }
+  input,select,textarea{ user-select:text; -webkit-user-select:text; }
+  button{ font:inherit; color:inherit; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+  button:disabled{ opacity:.4; cursor:default; pointer-events:none; }
+  :focus-visible{ outline:2px solid var(--sky2); outline-offset:2px; }
+
+  /* ---------- Topbar ---------- */
+  #topbar{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-shrink:0; z-index:30;
+    padding:8px calc(12px + var(--sar)) 8px calc(12px + var(--sal)); padding-top:calc(8px + var(--sat));
+    background:var(--ink); color:var(--paper); border-bottom:1px solid #33383f; }
+  .brand{ display:flex; align-items:center; gap:10px; min-width:0; }
+  .logo{ width:32px; height:32px; border-radius:6px; background:#4472c4; border:1px solid #6f93d3;
+    color:#fff; display:grid; place-items:center; font:700 11px Inter,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif; flex-shrink:0; }
+  .logo-img{ height:36px; width:auto; background:#fff; border-radius:6px; padding:2px 6px; flex-shrink:0; display:block; }
+  @media (max-width:520px){ .brand > div{ display:none; } .logo-img{ height:32px; } }
+  .brand h1{ font-size:15px; font-weight:600; margin:0; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .brand .sub{ font-size:11px; color:#a3aab4; margin:2px 0 0; white-space:nowrap; }
+  .tb-actions{ display:flex; gap:6px; align-items:center; flex-shrink:0; }
+  .tb-btn{ display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:var(--tap); min-width:var(--tap);
+    padding:0 10px; border-radius:8px; background:#2e333a; border:1px solid #4a515c; color:#f3f4f6; font-size:12.5px; font-weight:500; }
+  .tb-btn:hover{ background:#3a404a; }
+  .tb-btn.primary{ background:var(--sky2); border-color:var(--sky2); color:#fff; font-weight:600; }
+  .tb-btn.primary:hover{ background:#5a86d1; }
+  .tb-btn svg{ width:16px; height:16px; flex-shrink:0; }
+  @media (max-width:820px){ .tb-btn span{ display:none; } .tb-btn{ padding:0 8px; } .brand .sub{ display:none; } }
+  @media (max-width:430px){ .logo{ display:none; } .brand h1{ font-size:14px; } .tb-actions{ gap:4px; } }
+
+  /* ---------- Workspace ---------- */
+  #workspace{ flex:1; display:flex; min-height:0; position:relative; }
+  #panel{ width:340px; flex-shrink:0; background:var(--paper); border-right:1px solid var(--line); display:flex; flex-direction:column; min-height:0; z-index:20; }
+  #panel-scroll{ flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; padding:14px;
+    padding-left:calc(14px + var(--sal)); display:flex; flex-direction:column; gap:12px; }
+  #sheet-handle{ display:none; }
+  #stage{ flex:1; position:relative; min-width:0; min-height:0; background:var(--paper); overflow:hidden; }
+  #plan{ position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+  #plan [data-table-id]{ cursor:grab; }
+  #plan [data-rotate-id]{ cursor:alias; }
+  #plan.panning, #plan.panning *{ cursor:grabbing !important; }
+  body.locked #plan [data-table-id]{ cursor:default; }
+
+  /* Fullscreen: header skjules; på PC bevares sidepanelet */
+  body.is-fs #topbar{ display:none; }
+
+  /* ---------- Mobil / tablet ---------- */
+  @media (max-width:1023.98px){
+    #workspace{ flex-direction:column; }
+    #stage{ order:1; }
+    #panel{ order:2; width:auto; border-right:0; border-top:1px solid var(--line); box-shadow:0 -6px 20px rgba(0,0,0,.07); max-height:62vh; max-height:62dvh; }
+    #panel-scroll{ padding:12px calc(12px + var(--sar)) calc(16px + var(--sab)) calc(12px + var(--sal)); }
+    body:not(.sheet-open) #panel-scroll{ display:none; }
+    #sheet-handle{ display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; border:0; background:var(--paper);
+      padding:6px calc(14px + var(--sar)) 6px calc(14px + var(--sal)); min-height:54px; text-align:left; position:relative; }
+    body:not(.sheet-open) #sheet-handle{ padding-bottom:calc(6px + var(--sab)); min-height:calc(54px + var(--sab)); }
+    #sheet-handle::before{ content:""; position:absolute; top:5px; left:50%; width:38px; height:4px; margin-left:-19px; border-radius:4px; background:#c8ccd2; }
+    body.is-fs #panel{ display:none; }
+  }
+  .sh-sum{ font:600 12.5px Inter,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif; display:flex; align-items:center; gap:8px; white-space:nowrap; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+  @media (max-width:400px){ .sh-sum{ font-size:11.5px; } .sh-open{ font-size:11.5px; } }
+  .sh-dot{ width:9px; height:9px; border-radius:50%; background:var(--em2); flex-shrink:0; }
+  .sh-dot.warn{ background:#d68a1c; }
+  .sh-open{ font-size:12px; font-weight:600; color:var(--sky); display:flex; align-items:center; gap:4px; }
+  .sh-open svg{ width:14px; height:14px; transition:transform .2s; }
+  body.sheet-open .sh-open svg{ transform:rotate(180deg); }
+
+  /* ---------- Floating controls on plan ---------- */
+  .float{ position:absolute; z-index:15; background:rgba(255,255,255,.95); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
+    border:1px solid var(--line); border-radius:999px; box-shadow:0 2px 10px rgba(0,0,0,.08); }
+  #zoom-ctl{ right:calc(10px + var(--sar)); bottom:10px; display:flex; align-items:center; padding:3px; gap:2px; }
+  #zoom-ctl button{ min-width:var(--tap); height:var(--tap); border:0; background:transparent; border-radius:999px; font-weight:700; font-size:17px; }
+  #zoom-ctl button:hover{ background:#eceef1; }
+  #zoom-ctl .fit{ font-size:12px; font-weight:600; color:var(--sky); padding:0 10px; }
+  #zoom-label{ font-size:11px; min-width:40px; text-align:center; }
+  #fs-exit{ display:none; top:calc(10px + var(--sat)); right:calc(10px + var(--sar)); align-items:center; gap:6px; height:var(--tap);
+    padding:0 14px; background:#1b1e23; border-color:#1b1e23; color:#fff; font-size:13px; font-weight:700; }
+  body.is-fs #fs-exit{ display:inline-flex; }
+  #fs-exit svg{ width:14px; height:14px; }
+  #multi-btn{ left:calc(10px + var(--sal)); bottom:10px; display:none; align-items:center; gap:6px; height:calc(var(--tap) + 6px); padding:0 14px;
+    font-size:13px; font-weight:600; color:var(--ink); }
+  #multi-btn svg{ width:16px; height:16px; }
+  #multi-btn.on{ background:var(--sky2); border-color:var(--sky2); color:#fff; }
+  @media (max-width:1180px), (pointer:coarse){ #multi-btn{ display:inline-flex; } }
+  #quickbar{ display:none; left:50%; transform:translateX(-50%); bottom:calc(var(--tap) + 24px); border-radius:14px; padding:4px; gap:2px;
+    max-width:calc(100% - 16px); overflow-x:auto; scrollbar-width:none; }
+  #quickbar::-webkit-scrollbar{ display:none; }
+  @media (max-width:1023.98px){ body.has-sel:not(.sheet-open) #quickbar{ display:flex; } }
+  #quickbar button{ height:var(--tap); min-width:var(--tap); padding:0 10px; border:0; background:transparent; border-radius:10px;
+    font-size:13px; font-weight:600; white-space:nowrap; flex-shrink:0; display:inline-flex; align-items:center; justify-content:center; gap:4px; }
+  #quickbar button:active{ background:#eceef1; }
+  #quickbar .on{ background:var(--embg); color:var(--em); }
+  #quickbar .danger{ color:var(--red); }
+  #quickbar .qb-id{ white-space:nowrap; flex-shrink:0; font:700 12px Inter,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif; color:var(--sky); padding:0 8px; display:flex; align-items:center; }
+  #quickbar svg{ width:16px; height:16px; }
+
+  /* ---------- Cards / controls ---------- */
+  .card{ background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:10px; }
+  .card h2{ margin:0; font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .row{ display:flex; gap:8px; align-items:center; }
+  .between{ justify-content:space-between; }
+  .grid2{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .grid3{ display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+  .grid8{ display:grid; grid-template-columns:repeat(8,1fr); gap:4px; }
+  .layout-btns .ly{ justify-content:flex-start; gap:8px; padding:0 10px; font-size:12.5px; }
+  .ly-ic{ width:28px; height:20px; flex-shrink:0; }
+  .ly-ic rect{ fill:#fff; stroke:currentColor; stroke-width:1.3; }
+  .layout-btns .ly.sel .ly-ic rect{ fill:#e8eef8; stroke:#fff; }
+  .grid4{ display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+  .grid4 .btn{ padding:0 6px; }
+  .grid7{ display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
+  .btn{ display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:var(--tap); padding:0 12px; border-radius:8px;
+    border:1px solid var(--line); background:#fff; font-size:12.5px; font-weight:500; color:var(--ink); text-align:center; line-height:1.2; }
+  .btn:hover{ background:#f1f3f5; }
+  .btn.dark{ background:var(--ink); border-color:var(--ink); color:#fff; } .btn.dark:hover{ background:#2f343c; }
+  .btn.green{ background:var(--em); border-color:var(--em); color:#fff; font-weight:600; } .btn.green:hover{ background:#25467e; }
+  .btn.sky{ background:var(--sky2); border-color:var(--sky2); color:#fff; font-weight:600; } .btn.sky:hover{ background:var(--sky); }
+  .btn.danger{ background:var(--redbg); border-color:#efc4bf; color:var(--red); }
+  .btn.on{ background:var(--embg); border-color:var(--em2); color:var(--em); font-weight:600; }
+  .btn.sel{ background:var(--sky); border-color:var(--sky); color:#fff; font-weight:600; }
+  .btn.sm{ padding:0 4px; font-size:11.5px; font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif; }
+  .btn svg{ width:15px; height:15px; flex-shrink:0; }
+  .dot{ width:8px; height:8px; border-radius:50%; display:inline-block; }
+  .field{ width:100%; min-height:var(--tap); padding:0 10px; border:1px solid var(--line); border-radius:8px; font-family:inherit;
+    font-size:14px; font-weight:500; background:#fff; color:var(--ink); -webkit-appearance:none; appearance:none; }
+  select.field{ background-image:linear-gradient(45deg,transparent 50%,#646a73 50%),linear-gradient(135deg,#646a73 50%,transparent 50%);
+    background-position:calc(100% - 16px) 50%,calc(100% - 11px) 50%; background-size:5px 5px; background-repeat:no-repeat; padding-right:28px; }
+  @media (pointer:coarse){ .field{ font-size:16px; } } /* undgår auto-zoom på iPhone */
+  .field:focus{ outline:none; border-color:var(--ink); }
+  .field.mono{ font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif; }
+  .lbl{ font-size:11px; color:var(--muted); display:block; margin-bottom:3px; }
+  .toggle{ display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:13px; min-height:var(--tap); cursor:pointer; }
+  .toggle input{ width:20px; height:20px; accent-color:var(--ink); margin:0; flex-shrink:0; }
+  .muted{ color:var(--muted); font-size:12px; line-height:1.5; margin:0; }
+  .preview{ display:flex; justify-content:space-between; font-size:12px; background:#f8f9fa; border:1px solid var(--line2); border-radius:6px; padding:7px 10px; }
+  .preview .ok{ color:var(--em); font-weight:600; }
+  .input-wrap{ position:relative; flex:1; }
+  .input-wrap .unit{ position:absolute; right:10px; top:50%; transform:translateY(-50%); font-size:11px; color:#a3aab4; pointer-events:none; }
+  .clear{ font-size:11.5px; background:#f8f9fa; border:1px solid var(--line2); border-radius:8px; padding:8px; }
+  .clear div{ display:flex; justify-content:space-between; padding:1.5px 0; }
+  .clear .st{ border-top:1px solid var(--line2); margin-top:4px; padding-top:5px; font-weight:700; }
+  .c-ok{ color:var(--em); } .c-warn{ color:#a8650f; font-weight:600; }
+  .stats{ background:#22262c; color:#f3f4f6; border-color:#22262c; }
+  .stats h2{ color:#a3aab4; }
+  .stat{ background:#2e333a; border-radius:8px; padding:8px; }
+  .stat .k{ font-size:10px; color:#a3aab4; text-transform:uppercase; letter-spacing:.04em; }
+  .stat .v{ font:700 18px Inter,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif; }
+  .cap{ font-size:12px; border-radius:8px; padding:7px 10px; background:#2e333a; display:flex; justify-content:space-between; gap:8px; }
+  .cap .ok{ color:#9dbbea; font-weight:700; } .cap .miss{ color:#f5c97a; font-weight:700; }
+  .preview2{ font-size:11.5px; color:var(--muted); display:flex; justify-content:space-between; gap:8px; padding:0 2px; }
+  .warnbox{ background:rgba(230,150,40,.15); border:1px solid rgba(230,150,40,.45); color:#f5c97a; border-radius:8px; padding:8px; font-size:12px; line-height:1.45; }
+  .linkbtn{ background:none; border:0; color:#f19a90; text-decoration:underline; font-size:12px; padding:6px 2px; }
+  .names-list{ display:flex; flex-direction:column; gap:6px; margin-top:6px; }
+  .name-row{ display:flex; align-items:center; gap:8px; }
+  .name-row .no{ flex-shrink:0; width:24px; height:24px; border-radius:50%; background:#e8eef8; color:var(--sky); display:grid; place-items:center;
+    font:700 11px Inter,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif; }
+  .name-row .no.end{ background:#dce6f5; }
+  .name-row .field{ min-height:calc(var(--tap) - 2px); }
+  .linkbtn2{ background:none; border:0; color:var(--sky); font-size:12px; font-weight:600; padding:4px 2px; }
+  .legend{ font-size:11.5px; color:var(--muted); display:flex; flex-direction:column; gap:5px; padding:2px 2px 6px; }
+  .legend span.sw{ display:inline-block; width:12px; height:12px; margin-right:8px; vertical-align:-2px; }
+  .sub-h{ font-size:11.5px; font-weight:600; color:#33383f; }
+
+  body.dropping #stage::after{ content:"Slip filen for at åbne opsætningen"; position:absolute; inset:10px; z-index:40; display:grid; place-items:center;
+    border:3px dashed var(--sky2); border-radius:14px; background:rgba(68,114,196,.12); color:var(--sky); font-weight:700; font-size:18px; pointer-events:none; }
+  #embed-banner{ top:8px; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:6px; padding:4px 4px 4px 12px; font-size:12.5px;
+    max-width:calc(100% - 16px); white-space:nowrap; z-index:25; }
+  #embed-banner.hidden{ display:none; }
+  #embed-banner span{ overflow:hidden; text-overflow:ellipsis; color:var(--muted); }
+  #embed-banner .eb-open{ border:0; background:var(--sky2); color:#fff; font-weight:700; border-radius:999px; padding:0 14px; height:calc(var(--tap) - 4px); flex-shrink:0; }
+  #embed-banner .eb-close{ border:0; background:transparent; width:calc(var(--tap) - 4px); height:calc(var(--tap) - 4px); border-radius:999px; flex-shrink:0; }
+  @media (max-width:430px){ #embed-banner span{ display:none; } }
+  /* Meget lav ramme (fx Google Sites på mobil): skjul flydende knapper – knib for zoom, dobbelttryk = tilpas */
+  @media (max-height:460px){
+    #multi-btn, #zoom-ctl{ display:none !important; }
+    #quickbar{ bottom:8px !important; }
+    #sheet-handle{ min-height:40px !important; }
+    .tb-btn{ min-height:34px; min-width:34px; }
+  }
+  /* Lav ramme (fx indlejret i en hjemmeside eller telefon på langs): mere plads til tegningen */
+  @media (max-height:640px){
+    #topbar{ padding-top:calc(4px + var(--sat)); padding-bottom:4px; }
+    .brand .sub{ display:none; }
+    .logo-img{ height:28px; }
+    #sheet-handle{ min-height:44px !important; }
+  }
+  #toast{ position:fixed; left:50%; bottom:calc(24px + var(--sab)); transform:translate(-50%,16px); opacity:0; pointer-events:none; z-index:100;
+    background:var(--ink); color:#fff; padding:10px 16px; border-radius:10px; font-size:13px; transition:opacity .2s, transform .2s;
+    max-width:calc(100% - 32px); text-align:center; box-shadow:0 6px 24px rgba(0,0,0,.25); }
+  #toast.show{ opacity:1; transform:translate(-50%,0); }
+
+  /* ---------- Navnedialog ---------- */
+  #name-dlg{ position:fixed; inset:0; z-index:90; display:flex; align-items:flex-start; justify-content:center;
+    background:rgba(27,30,35,.35); padding:max(12px, 10vh) calc(12px + var(--sar)) 12px calc(12px + var(--sal)); }
+  @media (max-height:640px){ #name-dlg{ padding-top:calc(10px + var(--sat)); } }
+  .nd-box{ background:#fff; border-radius:14px; box-shadow:0 12px 40px rgba(0,0,0,.25); width:min(380px,100%); padding:14px; display:flex; flex-direction:column; gap:10px; }
+  .nd-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .nd-head strong{ font-size:14px; }
+  .nd-x{ border:0; background:transparent; min-width:var(--tap); height:var(--tap); border-radius:999px; font-size:16px; }
+  .nd-x:hover{ background:#eceef1; }
+  .nd-seats{ display:flex; flex-wrap:wrap; gap:5px; }
+  .nd-seats button{ min-width:34px; height:34px; border-radius:50%; border:1px solid var(--line); background:#fff; font:700 12px Inter,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif; color:var(--muted); }
+  .nd-seats button.filled{ background:#e8eef8; border-color:#c5d4ee; color:var(--sky); }
+  .nd-seats button.cur{ background:var(--sky2); border-color:var(--sky2); color:#fff; }
+  .nd-actions{ display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+
+  /* ---------- Udskrift ---------- */
+  #print-sheet{ display:none; }
+  .namelist{ font-family:Inter,Arial,sans-serif; color:#1b1e23; }
+  .namelist h2{ font-size:16pt; margin:0 0 4mm; }
+  .namelist ol{ list-style:none; margin:0; padding:0; columns:3; column-gap:8mm; font-size:10pt; line-height:1.55; }
+  .namelist li{ break-inside:avoid; display:flex; justify-content:space-between; gap:3mm; border-bottom:0.2mm dotted #c8ccd2; }
+  .namelist li span:last-child{ color:#4a4f57; white-space:nowrap; }
+  @media print{
+    html,body{ height:auto !important; overflow:visible !important; background:#fff !important; }
+    #app, #toast, #name-dlg{ display:none !important; }
+    #print-sheet{ display:block !important; width:100%; }
+    #print-sheet svg{ display:block; margin:0 auto; max-width:100%; height:auto; break-inside:avoid; page-break-inside:avoid; }
+    #print-sheet .namelist{ break-before:page; page-break-before:always; }
+    *{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ================= TOPBAR ================= -->
+  <header id="topbar">
+    <div class="brand">
+      <img class="logo-img" id="logo-img" alt="Forsamlingshuset" src="data:image/png;base64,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" />
+      <div style="min-width:0">
+        <h1>Sal &amp; bordopstilling</h1>
+      </div>
+    </div>
+    <div class="tb-actions">
+      <button class="tb-btn" id="tb-undo" data-action="undo" title="Fortryd (Ctrl+Z)" aria-label="Fortryd">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 010 11H11"/></svg><span>Fortryd</span>
+      </button>
+      <button class="tb-btn" id="tb-redo" data-action="redo" title="Gendan (Ctrl+Y)" aria-label="Gendan">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 14l5-5-5-5m5 5H9.5a5.5 5.5 0 000 11H13"/></svg><span>Gendan</span>
+      </button>
+      <button class="tb-btn" data-action="share" title="Del et link til denne opstilling" aria-label="Del link">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.8 10.2a4 4 0 010 5.6l-3 3a4 4 0 01-5.6-5.6l1.5-1.5m6.5-1.5a4 4 0 010-5.6l3-3a4 4 0 015.6 5.6l-1.5 1.5"/></svg><span>Del link</span>
+      </button>
+      <button class="tb-btn primary" data-action="print" title="Udskriv eller gem som PDF (Ctrl+P)" aria-label="Udskriv eller gem som PDF">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg><span>Udskriv / PDF</span>
+      </button>
+      <button class="tb-btn" id="tb-fs" data-action="fullscreen" title="Fuldskærm (F)" aria-label="Fuldskærm">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/></svg><span id="tb-fs-label">Fuldskærm</span>
+      </button>
+    </div>
+  </header>
+
+  <div id="workspace">
+
+    <!-- ================= PANEL ================= -->
+    <aside id="panel">
+      <button id="sheet-handle" data-action="sheet" aria-expanded="false" aria-controls="panel-scroll">
+        <span class="sh-sum"><span class="sh-dot" id="sh-dot"></span><span id="sh-text">10 borde · 60 pladser</span></span>
+        <span class="sh-open"><span id="sh-label">Indstillinger</span>
+          <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 15l6-6 6 6"/></svg></span>
+      </button>
+
+      <div id="panel-scroll">
+
+        <!-- Gæster -->
+        <section class="card">
+          <div class="row between"><h2>Beregn ud fra antal gæster</h2></div>
+          <div class="row">
+            <div class="input-wrap">
+              <input id="guest-input" class="field mono" type="number" inputmode="numeric" min="1" max="150" value="60" aria-label="Antal gæster" />
+              <span class="unit">gæster</span>
+            </div>
+            <select id="per-table" class="field mono" style="width:auto;flex-shrink:0" aria-label="Personer pr. bord" title="Personer pr. bord">
+              <option value="4">4/bord</option><option value="5">5/bord</option><option value="6" selected>6/bord</option><option value="7">7/bord</option><option value="8">8/bord</option>
+            </select>
+          </div>
+          <label class="toggle" style="min-height:auto"><span>Kun pladser på én side af bordet</span><input id="tg-oneside" type="checkbox" /></label>
+          <button class="btn green" data-action="generate">Opret borde</button>
+          <div class="preview mono" id="guest-preview"></div>
+          <div>
+            <span class="lbl">Opstilling (vælg – bordene stilles op med det samme)</span>
+            <div class="grid2 layout-btns" id="layout-btns">
+              <button class="btn ly" data-action="layout" data-layout="tight-h" title="Lange vandrette rækker med bordenes korte ender mod hinanden"><svg viewBox="0 0 28 20" class="ly-ic"><rect x="2" y="4" width="8" height="4" rx="0.6"/><rect x="10" y="4" width="8" height="4" rx="0.6"/><rect x="18" y="4" width="8" height="4" rx="0.6"/><rect x="2" y="12" width="8" height="4" rx="0.6"/><rect x="10" y="12" width="8" height="4" rx="0.6"/><rect x="18" y="12" width="8" height="4" rx="0.6"/></svg><span>Tæt vandret</span></button>
+              <button class="btn ly" data-action="layout" data-layout="open-h" title="Vandrette borde med 1,20 m imellem"><svg viewBox="0 0 28 20" class="ly-ic"><rect x="1" y="4" width="7" height="4" rx="0.6"/><rect x="10.5" y="4" width="7" height="4" rx="0.6"/><rect x="20" y="4" width="7" height="4" rx="0.6"/><rect x="1" y="12" width="7" height="4" rx="0.6"/><rect x="10.5" y="12" width="7" height="4" rx="0.6"/><rect x="20" y="12" width="7" height="4" rx="0.6"/></svg><span>Åben vandret</span></button>
+              <button class="btn ly" data-action="layout" data-layout="tight-v" title="Lange lodrette rækker med bordenes korte ender mod hinanden"><svg viewBox="0 0 28 20" class="ly-ic"><rect x="5" y="1" width="4" height="6" rx="0.6"/><rect x="5" y="7" width="4" height="6" rx="0.6"/><rect x="5" y="13" width="4" height="6" rx="0.6"/><rect x="19" y="1" width="4" height="6" rx="0.6"/><rect x="19" y="7" width="4" height="6" rx="0.6"/><rect x="19" y="13" width="4" height="6" rx="0.6"/></svg><span>Tæt lodret</span></button>
+              <button class="btn ly" data-action="layout" data-layout="open-v" title="Lodrette borde med 1,20 m imellem"><svg viewBox="0 0 28 20" class="ly-ic"><rect x="3" y="2" width="4" height="7" rx="0.6"/><rect x="12" y="2" width="4" height="7" rx="0.6"/><rect x="21" y="2" width="4" height="7" rx="0.6"/><rect x="3" y="11" width="4" height="7" rx="0.6"/><rect x="12" y="11" width="4" height="7" rx="0.6"/><rect x="21" y="11" width="4" height="7" rx="0.6"/></svg><span>Åben lodret</span></button>
+            </div>
+          </div>
+          <p class="muted" style="font-size:11px;margin-top:-4px" id="layout-note"></p>
+        </section>
+
+        <!-- Dansegulv -->
+        <section class="card" id="dance-card">
+          <label class="toggle" style="min-height:auto"><span style="font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)">Dansegulv</span><input id="tg-dance" type="checkbox" /></label>
+          <div id="dance-controls" class="hidden" style="flex-direction:column;gap:10px">
+            <div class="grid2">
+              <div><label class="lbl" for="dance-w">Bredde (m)</label><input id="dance-w" class="field mono" type="number" inputmode="decimal" step="0.5" min="1" max="9" /></div>
+              <div><label class="lbl" for="dance-h">Dybde (m)</label><input id="dance-h" class="field mono" type="number" inputmode="decimal" step="0.5" min="1" max="10.5" /></div>
+            </div>
+            <div class="grid2">
+              <button class="btn" data-action="dance-pos" data-pos="front">Foran scenen</button>
+              <button class="btn" data-action="dance-pos" data-pos="middle">Midt i salen</button>
+            </div>
+            <button class="btn dark" data-action="dance-clear">Stil bordene uden om dansegulvet</button>
+            <p class="muted" style="font-size:11.5px">Træk i dansegulvet på tegningen for at flytte det, og i det blå hjørne for at ændre størrelsen. Borde må ikke stå på gulvet – de bliver orange.</p>
+          </div>
+        </section>
+
+        <!-- Borde / inspector -->
+        <section class="card" id="inspector">
+          <h2>Borde</h2>
+          <div class="grid2">
+            <button class="btn dark" data-action="add" data-angle="0">+ Bord (0°)</button>
+            <button class="btn dark" data-action="add" data-angle="90">+ Bord (90°)</button>
+          </div>
+          <div class="grid2">
+            <button class="btn" id="btn-multi" data-action="multi" title="Tryk på flere borde for at vælge dem (på PC: Ctrl/Shift+klik)">Vælg flere</button>
+            <button class="btn" data-action="select-all" title="Vælg alle borde (Ctrl+A)">Vælg alle</button>
+          </div>
+          <div class="row between" style="border-top:1px solid var(--line2);padding-top:10px">
+            <strong id="insp-title" style="font-size:13px">Intet bord valgt</strong>
+            <span id="insp-orient" class="mono" style="font-size:11px;color:var(--sky);font-weight:600">—</span>
+          </div>
+          <p id="insp-hint" class="muted">Tryk på et bord for at vælge det. Træk for at flytte, og træk i det blå håndtag for at rotere.<br><b>Flere borde:</b> Ctrl- eller Shift-klik på borde, eller hold Shift og træk en firkant i baggrunden. På mobil: tryk "Vælg flere". Piletaster flytter 5 cm (Shift: 25 cm).<br><b>Gavl mod gavl:</b> træk en bordende hen mod en anden, så klikker de præcist sammen uden overlap (hold Alt for at slå det fra).<br><b>Genveje:</b> R rotér · V vend 180° · F fuldskærm · Ctrl+Z fortryd · scroll for zoom.</p>
+          <div id="insp-controls" class="hidden" style="flex-direction:column;gap:10px">
+            <div>
+              <span class="lbl">Rotation (0–90° · drejehåndtaget og +15° giver hele 360°)</span>
+              <div class="grid7" id="angle-btns">
+                <button class="btn sm" data-action="angle" data-angle="0">0°</button>
+                <button class="btn sm" data-action="angle" data-angle="15">15</button>
+                <button class="btn sm" data-action="angle" data-angle="30">30</button>
+                <button class="btn sm" data-action="angle" data-angle="45">45</button>
+                <button class="btn sm" data-action="angle" data-angle="60">60</button>
+                <button class="btn sm" data-action="angle" data-angle="75">75</button>
+                <button class="btn sm" data-action="angle" data-angle="90">90</button>
+              </div>
+            </div>
+            <div>
+              <div class="row between"><span class="sub-h">Personer ved bordet</span><span id="insp-seats" class="mono" style="font-size:11px;color:var(--sky);font-weight:600">6 pladser</span></div>
+              <div class="grid8" id="seat-btns" style="margin-top:5px">
+                <button class="btn sm" data-action="seats" data-n="1">1</button><button class="btn sm" data-action="seats" data-n="2">2</button>
+                <button class="btn sm" data-action="seats" data-n="3">3</button><button class="btn sm" data-action="seats" data-n="4">4</button>
+                <button class="btn sm" data-action="seats" data-n="5">5</button><button class="btn sm" data-action="seats" data-n="6">6</button>
+                <button class="btn sm" data-action="seats" data-n="7" title="6 + 1 i enden">7</button><button class="btn sm" data-action="seats" data-n="8" title="6 + 1 i hver ende">8</button>
+              </div>
+              <p class="muted" id="seat-note" style="font-size:11px;margin-top:4px">1–6: fordelt på langsiderne (3+3). 7 og 8: én stol i den ene / begge ender.</p>
+              <label class="toggle" style="min-height:auto;margin-top:6px"><span>Kun pladser på én side</span><input id="tg-oneside-t" type="checkbox" /></label>
+            </div>
+            <div id="insp-names">
+              <div class="row between"><span class="sub-h">Navne på pladserne</span><button class="linkbtn2" data-action="clear-names">Ryd navne</button></div>
+              <p class="muted" style="font-size:11px">Numrene står i stolene på tegningen. Tryk på en stol for at skrive navnet.</p>
+              <div id="names-list" class="names-list"></div>
+            </div>
+            <div class="grid3">
+              <button class="btn" data-action="rotate" title="Rotér +15° (R)">↻ +15°</button>
+              <button class="btn" data-action="flip" title="Vend bordet 180° (V)">⇅ Vend</button>
+              <button class="btn" data-action="duplicate" title="Kopiér (Ctrl+D)">Kopiér</button>
+            </div>
+            <button class="btn danger" data-action="delete" title="Fjern (Delete)">Fjern</button>
+            <div id="insp-clear" class="clear mono"></div>
+          </div>
+        </section>
+
+        <!-- Visning -->
+        <section class="card">
+          <h2>Visning</h2>
+          <label class="toggle"><span>Magnetisk gitter (5 cm snap)</span><input id="tg-snap" type="checkbox" checked /></label>
+          <label class="toggle"><span>Vis stole- og gangzoner (0,50 m)</span><input id="tg-zones" type="checkbox" checked /></label>
+          <label class="toggle"><span>Vis mål og afstande</span><input id="tg-dims" type="checkbox" checked /></label>
+          <label class="toggle"><span>Vis navne</span><input id="tg-names" type="checkbox" checked /></label>
+          <label class="toggle"><span>Navn i stedet for stol</span><input id="tg-namestyle" type="checkbox" checked /></label>
+          <label class="toggle"><span>Lås opstilling (kun visning)</span><input id="tg-lock" type="checkbox" /></label>
+        </section>
+
+        <!-- Udskrift -->
+        <section class="card">
+          <h2>Udskrift &amp; PDF</h2>
+          <div><label class="lbl" for="ev-title">Overskrift på udskriften</label><input id="ev-title" class="field" type="text" maxlength="60" placeholder="Fx Fællesspisning" /></div>
+          <div class="grid2">
+            <div><label class="lbl" for="ev-date">Dato</label><input id="ev-date" class="field" type="date" /></div>
+            <div><label class="lbl" for="paper">Papir</label>
+              <select id="paper" class="field"><option value="A5">A5</option><option value="A4" selected>A4</option><option value="A3">A3</option><option value="A2">A2</option><option value="A1">A1</option><option value="Letter">Letter (US)</option></select></div>
+          </div>
+          <div>
+            <label class="lbl" for="orient">Papirets retning</label>
+            <select id="orient" class="field"><option value="auto">Automatisk (største målestok)</option><option value="portrait">Stående</option><option value="landscape">Liggende</option></select>
+          </div>
+          <label class="toggle"><span>Vis logo på udskriften</span><input id="tg-logo" type="checkbox" checked /></label>
+          <label class="toggle"><span>Navneliste (alfabetisk) på side 2</span><input id="tg-namelist" type="checkbox" checked /></label>
+          <p class="muted" id="scale-info" style="font-size:11.5px"></p>
+          <div class="grid2">
+            <button class="btn" data-action="sheetwin">Vis udskriftsark</button>
+            <button class="btn" data-action="png">Gem som billede</button>
+          </div>
+          <div class="grid2" style="border-top:1px solid var(--line2);padding-top:10px">
+            <button class="btn dark" data-action="export" title="Gem hele opsætningen som en fil (Ctrl+S)">Gem opsætning</button>
+            <button class="btn" data-action="import" title="Åbn en gemt opsætning (Ctrl+O)">Åbn opsætning</button>
+          </div>
+          <input id="import-file" type="file" accept=".json,.bordplan,application/json" class="hidden" />
+          <p class="muted" style="font-size:11.5px">"Gem opsætning" gemmer borde, navne, overskrift og indstillinger i en lille fil. Åbn den senere for at fortsætte – du kan også trække filen ind på siden.</p>
+          <p class="muted" style="font-size:11.5px"><b>iPhone/iPad:</b> Udskriv → tryk Del-ikonet øverst → "Gem i Arkiver" for PDF. <b>Android:</b> Udskriv → vælg "Gem som PDF" som printer. Virker udskrift ikke (fx inde i Facebook/Messenger-appen), så brug "Gem som billede" eller åbn siden i Safari/Chrome.</p>
+        </section>
+
+        <!-- Optælling -->
+        <section class="card stats">
+          <div class="row between"><h2>Optælling &amp; kapacitet</h2><button class="linkbtn" data-action="reset">Nulstil sal</button></div>
+          <div class="grid3">
+            <div class="stat"><div class="k">Gæster</div><div class="v" style="color:#ffffff" id="st-guests">0</div></div>
+            <div class="stat"><div class="k">Borde</div><div class="v" id="st-tables">0</div></div>
+            <div class="stat"><div class="k">Pladser</div><div class="v" style="color:#9dbbea" id="st-seats">0</div></div>
+          </div>
+          <div id="st-cap" class="cap mono"></div>
+          <div class="row between mono" style="font-size:11px;color:#a3aab4"><span>Sal 94,5 m²</span><span id="st-area">Borde 0 m²</span></div>
+          <div id="warnbox" class="warnbox hidden"></div>
+        </section>
+
+        <div class="legend">
+          <div><span class="sw" style="border:1.5px solid #1b1e23;background:#fff"></span>Bord 0,74 × 1,82 m (1–6 pers. på langsider, 7–8 med endestole; eller kun én side: 1–3 + evt. endestole)</div>
+          <div><span class="sw" style="border:1px dashed #4472c4;background:rgba(68,114,196,.1)"></span>Stolezone 0,50 m · min. 1,20 m mellem borde</div>
+          <div><span class="sw" style="border:1px solid #d68a1c;background:rgba(230,150,40,.2)"></span>Advarsel: under 1,20 m mellem borde, under 1,15 m fra bordkant til væg eller spærrer en dør</div>
+          <div><span class="sw" style="border:1px dashed #9aa0a8;background:rgba(154,160,168,.15)"></span>Dør med 1,00 m fri passage (skydedøre og udadgående "Dør ud" kræver ingen plads)</div>
+          <div><span class="sw" style="border:1px solid #2f5597;background:#dce6f5"></span>Endeplads (kort side)</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ================= PLAN ================= -->
+    <main id="stage">
+      <div id="embed-banner" class="float hidden">
+        <span>Bordplanen vises i en lille ramme</span>
+        <button class="eb-open" data-action="standalone">Åbn i fuld skærm ↗</button>
+        <button class="eb-close" data-action="hide-banner" aria-label="Luk">✕</button>
+      </div>
+      <svg id="plan" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Plantegning af salen med borde"></svg>
+
+      <div id="zoom-ctl" class="float">
+        <button data-action="zoom-out" title="Zoom ud (−)" aria-label="Zoom ud">−</button>
+        <span id="zoom-label" class="mono">100%</span>
+        <button data-action="zoom-in" title="Zoom ind (+)" aria-label="Zoom ind">+</button>
+        <button class="fit" data-action="fit" title="Tilpas til skærm (0)">Tilpas</button>
+      </div>
+
+      <button id="fs-exit" class="float" data-action="fullscreen">
+        <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/></svg>Afslut fuldskærm
+      </button>
+
+      <div id="quickbar" class="float" role="toolbar" aria-label="Valgt bord">
+        <span class="qb-id" id="qb-id">B1</span>
+        <button data-action="rotate" aria-label="Rotér 15 grader">↻ 15°</button>
+        <button data-action="angle" data-angle="0" id="qb-a0">0°</button>
+        <button data-action="angle" data-angle="90" id="qb-a90">90°</button>
+        <button data-action="flip" aria-label="Vend 180 grader">⇅ 180°</button>
+        <button data-action="seats-step" data-d="-1" aria-label="Færre personer">−</button>
+        <span class="qb-id" id="qb-seats" style="color:var(--ink)">6 pers.</span>
+        <button data-action="seats-step" data-d="1" aria-label="Flere personer">+</button>
+        <button data-action="oneside" id="qb-oneside" title="Kun pladser på én side">1 side</button>
+        <button data-action="names">Navne</button>
+        <button data-action="duplicate">Kopiér</button>
+        <button data-action="delete" class="danger">Fjern</button>
+        <button data-action="deselect" aria-label="Fravælg">✕</button>
+      </div>
+
+      <button id="multi-btn" class="float" data-action="multi" aria-pressed="false">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/><path stroke-linecap="round" d="M15 3h6v6M3 15v6h6"/></svg><span id="multi-label">Vælg flere</span>
+      </button>
+    </main>
+  </div>
+</div>
+
+<div id="print-sheet" aria-hidden="true"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="name-dlg" class="hidden" role="dialog" aria-modal="true" aria-labelledby="nd-title">
+  <div class="nd-box">
+    <div class="nd-head"><strong id="nd-title">Bord 1 · Plads 1</strong><button class="nd-x" data-action="nd-close" aria-label="Luk">✕</button></div>
+    <input id="nd-input" class="field" type="text" maxlength="40" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="Skriv navn" aria-label="Navn på pladsen" />
+    <div><span class="lbl">Pladser ved bordet (blå = har navn)</span><div class="nd-seats" id="nd-seats"></div></div>
+    <div class="nd-actions">
+      <button class="btn" data-action="nd-prev">‹ Forrige</button><button class="btn" data-action="nd-next">Næste ›</button>
+      <button class="btn danger" data-action="nd-clear">Ryd navn</button><button class="btn green" data-action="nd-close">Færdig</button>
+    </div>
+    <p class="muted" style="font-size:11px">Enter gemmer og går til næste plads · Esc lukker</p>
+  </div>
+</div>
+
+<script>
+'use strict';
+// Sidens egen kildekode (inden noget ændres) – bruges til "Åbn i fuld skærm", når siden er indlejret fx i Google Sites
+const PAGE_SRC = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+/* ====================== Konstanter ====================== */
+const ROOM_W = 9.0, ROOM_H = 10.5;
+const STAGE_W = 4.0, STAGE_DEPTH = 1.5, STAGE_X = (ROOM_W - STAGE_W) / 2;
+const TABLE_LONG = 1.82, TABLE_SHORT = 0.74, CHAIR_ZONE = 0.50, MIN_TABLE_GAP = 1.20;
+const SIDE_CLEAR = 1.15; // min. afstand fra bordkant (side med stole) til væg
+const ALLOWED_ANGLES = Array.from({ length: 24 }, (_, i) => i * 15); // 0°–345° i trin af 15°
+const MAX_GUESTS = 150;
+// Døre (målt fra skitsen). wall: top = scenevæg, bottom = modsatte væg, left/right = sidevægge.
+// from/to: position langs væggen i meter (top/bottom: fra venstre væg, left/right: fra scenevæggen).
+const DOORS = [
+  // swing: 'in' = går ind i salen, 'out' = udadgående. hinge: 'from'/'to' = hængslet i den ende af åbningen.
+  // Hængselside angives set inde fra salen (døren åbner mod en): højrehængt mod scenevæggen = 'to' (højre ende).
+  { wall: 'top', from: 0.15, to: 1.00, swing: 'in', hinge: 'to' },     // mod scenen, højrehængt
+  { wall: 'top', from: 7.85, to: 8.70, swing: 'in', hinge: 'to' },     // mod scenen, højrehængt
+  { wall: 'left', from: 0.12, to: 1.00, label: 'Dør ud', outward: true, swing: 'out', hinge: 'to' },   // udadgående udgangsdør – intet friareal i rummet
+  { wall: 'left', from: 9.40, to: 10.25, swing: 'in', hinge: 'to' },   // nederst til venstre, venstrehængt (set inde fra salen)
+  { wall: 'bottom', from: 1.20, to: 3.10, slide: true, label: 'Dør' },  // skydedøre: optager ikke plads i rummet
+  { wall: 'bottom', from: 5.85, to: 7.70, slide: true, label: 'Dør' },
+];
+const DOOR_CLEAR = 1.00; // fri passage foran døre (m)
+function doorZone(d, depth = DOOR_CLEAR) {
+  const a = d.from, b = d.to;
+  if (d.wall === 'top') return [{ x: a, y: 0 }, { x: b, y: 0 }, { x: b, y: depth }, { x: a, y: depth }];
+  if (d.wall === 'bottom') return [{ x: a, y: ROOM_H - depth }, { x: b, y: ROOM_H - depth }, { x: b, y: ROOM_H }, { x: a, y: ROOM_H }];
+  if (d.wall === 'left') return [{ x: 0, y: a }, { x: depth, y: a }, { x: depth, y: b }, { x: 0, y: b }];
+  return [{ x: ROOM_W - depth, y: a }, { x: ROOM_W, y: a }, { x: ROOM_W, y: b }, { x: ROOM_W - depth, y: b }];
+}
+const SCREEN_WORLD = { minX: -1.0, maxX: ROOM_W + 1.0, minY: -(STAGE_DEPTH + 0.25), maxY: ROOM_H + 1.25 };
+const PRINT_WORLD  = { minX: -0.30, maxX: ROOM_W + 0.9, minY: -(STAGE_DEPTH + 0.15), maxY: ROOM_H + 0.9 };
+const PAPERS = { A5: { w: 148, h: 210 }, A4: { w: 210, h: 297 }, A3: { w: 297, h: 420 }, A2: { w: 420, h: 594 }, A1: { w: 594, h: 841 }, Letter: { w: 216, h: 279, css: 'letter' } };
+// Målfaste målestokke: tegningen gøres så stor som papiret tillader, men altid i en af disse
+const PRINT_SCALES = [10, 20, 25, 50, 75, 100, 125, 150, 200, 250, 500];   // de målestokke, der findes på en arkitekt-målestok
+const SHEET_FOOT = 6;
+const PRINT_MARGIN = 10, SHEET_HEAD = 16;
+const SCALES = [20, 25, 40, 50, 60, 75, 100, 125, 150, 200];
+
+/* ====================== Tilstand ====================== */
+const state = { tables: [], nextId: 1, guests: 60, title: '', date: '', perTable: 6, layout: 'open-h', dance: null, oneSide: false };
+const DANCE_EDGE = CHAIR_ZONE + 0.30;   // bordkant med stole → dansegulv (stolezone + lidt luft)
+const DANCE_END = 0.30;                 // bordende uden stole → dansegulv
+function danceDefault(pos = 'front', w = 5, h = 3) {
+  w = Math.min(ROOM_W, w); h = Math.min(ROOM_H, h);
+  return { x: n2((ROOM_W - w) / 2), y: pos === 'middle' ? n2((ROOM_H - h) / 2) : 0, w, h };
+}
+function clampDance(d) {
+  d.w = Math.max(1, Math.min(ROOM_W, d.w)); d.h = Math.max(1, Math.min(ROOM_H, d.h));
+  d.x = n2(Math.max(0, Math.min(ROOM_W - d.w, d.x))); d.y = n2(Math.max(0, Math.min(ROOM_H - d.h, d.y)));
+  d.w = n2(d.w); d.h = n2(d.h);
+}
+const dancePoly = d => [{ x: d.x, y: d.y }, { x: d.x + d.w, y: d.y }, { x: d.x + d.w, y: d.y + d.h }, { x: d.x, y: d.y + d.h }];
+const onDance = t => !!state.dance && polygonSeparation(chairCorners(t), dancePoly(state.dance)) < -1e-4;
+// Et bredt dansegulv i den øverste/nederste halvdel giver et frit "bånd" til bordene
+function freeBand() {
+  const d = state.dance;
+  if (!d || d.w < ROOM_W * 0.5) return { top: 0, bottom: ROOM_H };
+  if (d.y <= 1.5) return { top: d.y + d.h, bottom: ROOM_H };            // ved scenen
+  if (d.y + d.h >= ROOM_H - 1.5) return { top: 0, bottom: d.y };        // ved bundvæggen
+  return { top: 0, bottom: ROOM_H };                                    // midt i salen: borde flyttes uden om
+}
+// Kantafstande for vandrette rækker (stole mod væg/dør/dansegulv)
+function rowEdges(base) {
+  const doorE = CHAIR_ZONE + DOOR_CLEAR + 0.15, b = freeBand();
+  let top = DOORS.some(d => !d.slide && !d.outward && (d.wall === 'top' || d.wall === 'left' && d.from < 1.7)) ? Math.max(base, doorE) : base;
+  let bottom = DOORS.some(d => !d.slide && !d.outward && (d.wall === 'bottom' || d.wall === 'left' && d.to > ROOM_H - 1.7)) ? Math.max(base, doorE) : base;
+  let hardTop = 0.55, hardBottom = 0.55;
+  if (b.top > 0) { top = Math.max(top, b.top + DANCE_EDGE); hardTop = b.top + DANCE_EDGE; }
+  if (b.bottom < ROOM_H) { bottom = Math.max(bottom, ROOM_H - b.bottom + DANCE_EDGE); hardBottom = ROOM_H - b.bottom + DANCE_EDGE; }
+  return { top, bottom, hardTop, hardBottom };
+}
+// Kantafstande for lodrette borde (bordender mod væg/dansegulv)
+function colEdges(base, endChairs) {
+  const b = freeBand(), g = endChairs ? DANCE_EDGE : DANCE_END;
+  const top = b.top > 0 ? Math.max(base, b.top + g) : base, bottom = b.bottom < ROOM_H ? Math.max(base, ROOM_H - b.bottom + g) : base;
+  return { top, bottom, hardTop: b.top > 0 ? top : 0.55, hardBottom: b.bottom < ROOM_H ? bottom : 0.55 };
+}
+// Flyt borde, der står på dansegulvet, til nærmeste ledige plads
+function relocateOffDance() {
+  if (!state.dance) return 0;
+  let moved = 0;
+  for (const t of state.tables) if (onDance(t)) {
+    const others = state.tables.filter(o => o !== t);
+    const ok = c => !onDance(c) && !others.some(o => tooClose(c, o));
+    let best = null;
+    for (let rad = 0.25; rad <= 9 && !best; rad += 0.25) for (let i = 0; i < 32; i++) {
+      const th = i / 32 * Math.PI * 2, c = { ...t, id: -1, cx: t.cx + Math.cos(th) * rad, cy: t.cy + Math.sin(th) * rad };
+      clampToRoom(c); if (ok(c)) { best = c; break; }
+    }
+    if (!best) for (let rad = 0.25; rad <= 9 && !best; rad += 0.25) for (let i = 0; i < 32; i++) {
+      const th = i / 32 * Math.PI * 2, c = { ...t, id: -1, cx: t.cx + Math.cos(th) * rad, cy: t.cy + Math.sin(th) * rad };
+      clampToRoom(c); if (!onDance(c)) { best = c; break; }
+    }
+    if (best) { t.cx = maybeSnap(best.cx); t.cy = maybeSnap(best.cy); clampToRoom(t); moved++; }
+  }
+  return moved;
+}
+const LAYOUT_NAMES = { 'tight-h': 'Tæt vandret', 'open-h': 'Åben vandret', 'tight-v': 'Tæt lodret', 'open-v': 'Åben lodret' };
+// Ved tætte opstillinger står bordenderne mod hinanden – derfor maks. 6 pers. pr. bord (ingen endestole)
+// Kun én side: 3 pladser på langsiden pr. bord, når bordene oprettes ud fra antal gæster
+const effPer = () => state.oneSide ? 3 : (state.layout || 'open-h').startsWith('tight') ? Math.min(6, state.perTable || 6) : (state.perTable || 6);
+const settings = { orient: 'auto', snap: true, zones: true, dims: true, names: true, nameStyle: 'replace', namelist: true, logo: true, locked: false, paper: 'A4' };
+let selectedId = null;
+let zoom = 1, panX = 0, panY = 0;
+let view = { scale: 40, ox: 0, oy: 0, w: 800, h: 600 };
+
+const $ = id => document.getElementById(id);
+const svgEl = $('plan'), stageEl = $('stage'), body = document.body;
+const mq = q => window.matchMedia && window.matchMedia(q).matches;
+const isCoarse = () => mq('(pointer:coarse)');
+const isNarrow = () => mq('(max-width:1023.98px)');
+const inIframe = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+const fmt = (v, d = 2) => v.toFixed(d).replace('.', ',');
+const n2 = v => Math.round(v * 100) / 100;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const sel = () => state.tables.find(t => t.id === selectedId) || null;   // primært valgt bord
+const selIds = new Set();                                                 // alle valgte borde
+let multiMode = false, boxSel = null;
+const selList = () => state.tables.filter(t => selIds.has(t.id));
+function selectOnly(id) { selIds.clear(); if (id != null) selIds.add(id); selectedId = id == null ? null : id; }
+function clearSelection() { selIds.clear(); selectedId = null; }
+function toggleSelect(id) {
+  if (selIds.has(id)) { selIds.delete(id); if (selectedId === id) selectedId = selIds.size ? [...selIds][selIds.size - 1] : null; }
+  else { selIds.add(id); selectedId = id; }
+}
+function pruneSelection() {
+  for (const id of [...selIds]) if (!state.tables.some(t => t.id === id)) selIds.delete(id);
+  if (selectedId != null && !state.tables.some(t => t.id === selectedId)) selectedId = null;
+  if (selectedId == null && selIds.size) selectedId = [...selIds][0];
+  if (selectedId != null) selIds.add(selectedId);
+}
+// Hvor langt kan en gruppe flyttes, før en stolezone rammer væggen
+function groupLimits(list) {
+  const L = { minDx: -Infinity, maxDx: Infinity, minDy: -Infinity, maxDy: Infinity };
+  for (const t of list) {
+    const b = aabb(chairCorners(t));
+    L.minDx = Math.max(L.minDx, -b.minX); L.maxDx = Math.min(L.maxDx, ROOM_W - b.maxX);
+    L.minDy = Math.max(L.minDy, -b.minY); L.maxDy = Math.min(L.maxDy, ROOM_H - b.maxY);
+  }
+  return L;
+}
+function moveGroup(list, starts, dx, dy, L) {
+  dx = Math.max(L.minDx, Math.min(L.maxDx, dx)); dy = Math.max(L.minDy, Math.min(L.maxDy, dy));
+  list.forEach((t, i) => { t.cx = starts[i].x + dx; t.cy = starts[i].y + dy; clampToRoom(t); });
+}
+
+/* ====================== Geometri ====================== */
+function snapToAllowedAngle(deg) {
+  return ((Math.round(deg / 15) * 15) % 360 + 360) % 360;
+}
+function rotPts(cx, cy, pts, angleDeg) {
+  const r = angleDeg * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+  return pts.map(p => ({ x: cx + p.x * c - p.y * s, y: cy + p.x * s + p.y * c }));
+}
+function tableCorners(t) {
+  const hw = TABLE_LONG / 2, hh = TABLE_SHORT / 2;
+  return rotPts(t.cx, t.cy, [{ x: -hw, y: -hh }, { x: hw, y: -hh }, { x: hw, y: hh }, { x: -hw, y: hh }], t.angle);
+}
+// Faste pladsnøgler, så navne bliver på den fysiske plads, når antallet ændres:
+// T0–T2 = langside 1 (venstre→højre), B0–B2 = langside 2, L/R = ender. Nummerering går med uret.
+const SEAT_ORDER = ['T0', 'T1', 'T2', 'R', 'B2', 'B1', 'B0', 'L'];
+const CH_D = 0.34, CH_GAP = 0.04;
+function seatSlots(t) {
+  const cl = chairLayout(t), out = [];
+  const pos = k => k === 3 ? [['0', -1 / 3], ['1', 0], ['2', 1 / 3]] : k === 2 ? [['0', -1 / 4], ['2', 1 / 4]] : k === 1 ? [['1', 0]] : [];
+  const pitch = k => k === 3 ? TABLE_LONG / 3 : k === 2 ? TABLE_LONG / 2 : TABLE_LONG;
+  for (const [k, f] of pos(cl.top)) out.push({ key: 'T' + k, side: 'top', x: f * TABLE_LONG, y: -TABLE_SHORT / 2 - CH_GAP - CH_D / 2, nx: 0, ny: -1, w: pitch(cl.top) });
+  for (const [k, f] of pos(cl.bottom)) out.push({ key: 'B' + k, side: 'bottom', x: f * TABLE_LONG, y: TABLE_SHORT / 2 + CH_GAP + CH_D / 2, nx: 0, ny: 1, w: pitch(cl.bottom) });
+  if (cl.left) out.push({ key: 'L', side: 'left', x: -TABLE_LONG / 2 - CH_GAP - CH_D / 2, y: 0, nx: -1, ny: 0, w: TABLE_SHORT + 0.1 });
+  if (cl.right) out.push({ key: 'R', side: 'right', x: TABLE_LONG / 2 + CH_GAP + CH_D / 2, y: 0, nx: 1, ny: 0, w: TABLE_SHORT + 0.1 });
+  // Kun én side: nummerér fra venstre mod højre (set fra gæsterne)
+  const order = t.oneSide ? ['L', 'B0', 'B1', 'B2', 'R'] : SEAT_ORDER;
+  out.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
+  out.forEach((sl, i) => sl.no = i + 1);
+  return out;
+}
+const seatName = (t, key) => (t.names && t.names[key]) || '';
+// Dobbeltnavne (mellemrum, ellers bindestreg) deles på 2 linjer
+function splitTwo(name) {
+  name = name.trim().replace(/\s+/g, ' ');
+  const mid = name.length / 2; let best = -1, ch = ' ';
+  if (name.indexOf(' ') < 0) { if (name.indexOf('-') < 1) return [name]; ch = '-'; }
+  for (let i = 1; i < name.length - 1; i++) if (name[i] === ch && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i;
+  if (best < 0) return [name];
+  return ch === '-' ? [name.slice(0, best + 1), name.slice(best + 1)] : [name.slice(0, best), name.slice(best + 1)];
+}
+function splitName(name) {
+  if (name.length <= 11 || name.indexOf(' ') < 0) return [name];
+  const mid = name.length / 2; let best = -1;
+  for (let i = 0; i < name.length; i++) if (name[i] === ' ' && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i;
+  return [name.slice(0, best), name.slice(best + 1)];
+}
+
+function chairCorners(t) {
+  const cl = chairLayout(t);
+  const l = -TABLE_LONG / 2 - (cl.left ? CHAIR_ZONE : 0), r = TABLE_LONG / 2 + (cl.right ? CHAIR_ZONE : 0);
+  const tp = -TABLE_SHORT / 2 - (cl.top ? CHAIR_ZONE : 0), bt = TABLE_SHORT / 2 + (cl.bottom ? CHAIR_ZONE : 0);
+  return rotPts(t.cx, t.cy, [{ x: l, y: tp }, { x: r, y: tp }, { x: r, y: bt }, { x: l, y: bt }], t.angle);
+}
+function aabb(poly) {
+  const xs = poly.map(p => p.x), ys = poly.map(p => p.y);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  return { minX, maxX, minY, maxY, w: maxX - minX, h: maxY - minY };
+}
+function project(poly, ax) {
+  let min = Infinity, max = -Infinity;
+  for (const p of poly) { const v = ax.x * p.x + ax.y * p.y; if (v < min) min = v; if (v > max) max = v; }
+  return { min, max };
+}
+function polygonSeparation(A, B) {
+  let maxSep = -Infinity, overlapAll = true;
+  for (const poly of [A, B]) for (let i = 0; i < poly.length; i++) {
+    const p1 = poly[i], p2 = poly[(i + 1) % poly.length];
+    const ex = p2.x - p1.x, ey = p2.y - p1.y, len = Math.hypot(ex, ey);
+    if (len < 1e-6) continue;
+    const ax = { x: -ey / len, y: ex / len };
+    const a = project(A, ax), b = project(B, ax);
+    const gap = Math.max(b.min - a.max, a.min - b.max);
+    if (gap > maxSep) maxSep = gap;
+    if (a.max <= b.min || b.max <= a.min) overlapAll = false;
+  }
+  return overlapAll ? -0.01 : maxSep;
+}
+function tableEnds(t) {
+  const r = t.angle * Math.PI / 180, dx = Math.cos(r), dy = Math.sin(r), h = TABLE_LONG / 2;
+  return [{ x: t.cx - dx * h, y: t.cy - dy * h, dx: -dx, dy: -dy }, { x: t.cx + dx * h, y: t.cy + dy * h, dx, dy }];
+}
+function endsMeeting(t1, t2) {
+  const c1 = chairLayout(t1), c2 = chairLayout(t2), e1 = tableEnds(t1), e2 = tableEnds(t2);
+  e1[0].chair = c1.left; e1[1].chair = c1.right; e2[0].chair = c2.left; e2[1].chair = c2.right;
+  for (const a of e1) for (const b of e2) {
+    if (a.chair || b.chair) continue;
+    // Overlapper bordpladerne (mere end 5 mm), står de ikke gavl mod gavl – så skal der advares
+    if ((b.x - a.x) * a.dx + (b.y - a.y) * a.dy < -0.005) continue;
+    if (Math.hypot(a.x - b.x, a.y - b.y) <= 0.25) {
+      const dot = Math.max(-1, Math.min(1, -(a.dx * b.dx + a.dy * b.dy)));
+      if (Math.acos(dot) * 180 / Math.PI <= 20) return true;
+    }
+  }
+  return false;
+}
+function tooClose(t1, t2) {
+  if (endsMeeting(t1, t2)) return false;
+  return polygonSeparation(tableCorners(t1), tableCorners(t2)) < MIN_TABLE_GAP - 1e-4;
+}
+const seatsOf = t => t.seats != null ? t.seats : 6 + (t.endLeft ? 1 : 0) + (t.endRight ? 1 : 0);
+// Personer pr. bord: 1–6 fordeles på langsiderne (maks. 3+3), 7 = +1 i venstre ende, 8 = +1 i begge ender
+// Kun én side (t.oneSide): 1–3 på langsiden ud for bordet (væk fra scenen ved 0°), 4 = +1 i venstre ende, 5 = +1 i begge ender
+const maxSeats = t => t.oneSide ? 5 : 8;
+function setSeats(t, n) {
+  const side = t.oneSide ? 3 : 6;
+  n = Math.max(1, Math.min(maxSeats(t), Math.round(n) || 6));
+  t.seats = n; t.endLeft = n >= side + 1; t.endRight = n >= side + 2;
+  return t;
+}
+function chairLayout(t) {
+  const n = seatsOf(t);
+  if (t.oneSide) return { top: 0, bottom: Math.min(n, 3), left: n >= 4, right: n >= 5 };
+  const side = Math.min(n, 6);
+  return { top: Math.ceil(side / 2), bottom: Math.floor(side / 2), left: n >= 7, right: n >= 8 };
+}
+// Slå "kun én side" til/fra på et bord. Langsidepladserne halveres (6 → 3), endestole bevares; slås det fra igen, kommer det gamle antal tilbage.
+function setOneSide(t, on) {
+  if (!!t.oneSide === on) return;
+  const n = seatsOf(t), ends = (t.endLeft ? 1 : 0) + (t.endRight ? 1 : 0);
+  if (on) { t.seatsTwo = n; t.oneSide = true; setSeats(t, Math.min(3, Math.max(1, Math.ceil((n - ends) / 2))) + ends); }
+  else { delete t.oneSide; setSeats(t, t.seatsTwo || (n > 3 ? n + 3 : n * 2)); delete t.seatsTwo; }
+}
+const totalSeats = () => state.tables.reduce((s, t) => s + seatsOf(t), 0);
+
+// Holder hele bordet inkl. stolezoner (0,50 m på langsider og evt. ender) inde i rummet – ved alle vinkler
+function clampToRoom(t) {
+  for (let i = 0; i < 2; i++) {
+    const b = aabb(chairCorners(t));
+    if (b.minX < 0) t.cx -= b.minX; else if (b.maxX > ROOM_W) t.cx -= b.maxX - ROOM_W;
+    if (b.minY < 0) t.cy -= b.minY; else if (b.maxY > ROOM_H) t.cy -= b.maxY - ROOM_H;
+  }
+  // rund indad til nærmeste mm, så afrunding aldrig skubber stolene ud over væggen
+  const b = aabb(chairCorners(t));
+  const rx = Math.round(t.cx * 1000) / 1000, ry = Math.round(t.cy * 1000) / 1000;
+  t.cx = b.minX + (rx - t.cx) < 0 ? Math.ceil(t.cx * 1000) / 1000 : b.maxX + (rx - t.cx) > ROOM_W ? Math.floor(t.cx * 1000) / 1000 : rx;
+  t.cy = b.minY + (ry - t.cy) < 0 ? Math.ceil(t.cy * 1000) / 1000 : b.maxY + (ry - t.cy) > ROOM_H ? Math.floor(t.cy * 1000) / 1000 : ry;
+}
+const maybeSnap = v => settings.snap ? n2(Math.round(v / 0.05) * 0.05) : n2(v);
+// Gavl mod gavl: bordets længde (1,82 m) passer ikke i 5 cm-gitteret, så når en bordende (uden stol)
+// nærmer sig en anden bordende på samme akse, går magneten forud for gitteret og sætter enderne præcist mod hinanden.
+const END_SNAP = 0.30;
+function endSnapOffset(list, skip) {
+  let best = null;
+  for (const t of list) {
+    const cl = chairLayout(t), E = tableEnds(t); E[0].chair = cl.left; E[1].chair = cl.right;
+    for (const o of state.tables) {
+      if (skip.has(o.id)) continue;
+      const co = chairLayout(o), F = tableEnds(o); F[0].chair = co.left; F[1].chair = co.right;
+      for (const a of E) for (const b of F) {
+        if (a.chair || b.chair) continue;
+        if (a.dx * b.dx + a.dy * b.dy > -0.995) continue;   // enderne skal vende mod hinanden på samme akse
+        const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+        if (d < END_SNAP && (!best || d < best.d)) best = { d, x: dx, y: dy };
+      }
+    }
+  }
+  return best;
+}
+
+// Afstand fra bordkanten på sider med stole (langsider + evt. ender med endestol) til væggen,
+// målt vinkelret ud fra bordkanten – også når bordet er drejet.
+function sideClearance(t) {
+  const r = t.angle * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+  const hl = TABLE_LONG / 2, hs = TABLE_SHORT / 2, he = TABLE_LONG / 2, hw = TABLE_SHORT / 2;
+  const cl = chairLayout(t), edges = [];
+  if (cl.top) edges.push([{ x: -hl, y: -hs }, { x: hl, y: -hs }, 0, -1]);
+  if (cl.bottom) edges.push([{ x: -hl, y: hs }, { x: hl, y: hs }, 0, 1]);
+  if (cl.left) edges.push([{ x: -he, y: -hw }, { x: -he, y: hw }, -1, 0]);
+  if (cl.right) edges.push([{ x: he, y: -hw }, { x: he, y: hw }, 1, 0]);
+  let best = { d: Infinity };
+  for (const [a, b, lx, ly] of edges) {
+    const nx = lx * c - ly * s, ny = lx * s + ly * c;
+    for (const q of [a, b, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }]) {
+      const px = t.cx + q.x * c - q.y * s, py = t.cy + q.x * s + q.y * c;
+      let d = Infinity;
+      if (nx > 1e-9) d = Math.min(d, (ROOM_W - px) / nx); else if (nx < -1e-9) d = Math.min(d, -px / nx);
+      if (ny > 1e-9) d = Math.min(d, (ROOM_H - py) / ny); else if (ny < -1e-9) d = Math.min(d, -py / ny);
+      d = Math.max(0, d);
+      if (d < best.d - 1e-9) best = { d, x: px, y: py, ex: px + nx * d, ey: py + ny * d };
+    }
+  }
+  return best;
+}
+
+// Korteste afstand mellem to bordplader (konvekse polygoner) + de to nærmeste punkter
+function segClosest(p, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y, L = dx * dx + dy * dy;
+  const k = L ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / L)) : 0;
+  return { x: a.x + k * dx, y: a.y + k * dy };
+}
+function tableDistance(t1, t2) {
+  const A = tableCorners(t1), B = tableCorners(t2);
+  if (polygonSeparation(A, B) <= 0) return { d: 0, a: { x: t1.cx, y: t1.cy }, b: { x: t2.cx, y: t2.cy } };
+  let best = { d: Infinity };
+  const test = (P, Q, swap) => {
+    for (const p of P) for (let i = 0; i < Q.length; i++) {
+      const q = segClosest(p, Q[i], Q[(i + 1) % Q.length]), d = Math.hypot(p.x - q.x, p.y - q.y);
+      if (d < best.d) best = swap ? { d, a: q, b: p } : { d, a: p, b: q };
+    }
+  };
+  test(A, B, false); test(B, A, true);
+  return best;
+}
+
+function tableStatus(t) {
+  const foot = chairCorners(t);
+  const door = DOORS.some(d => !d.slide && !d.outward && polygonSeparation(foot, doorZone(d)) < -1e-4);
+  const b = aabb(tableCorners(t));
+  const poly = tableCorners(t);
+  let minGap = Infinity, close = false;
+  for (const o of state.tables) {
+    if (o.id === t.id || endsMeeting(t, o)) continue;
+    const g = tableDistance(t, o).d;
+    if (g < minGap) minGap = g;
+    if (g < MIN_TABLE_GAP - 1e-4) close = true;
+  }
+  const back = sideClearance(t);
+  const wall = back.d < SIDE_CLEAR - 1e-4;
+  return { dL: Math.max(0, b.minX), dR: Math.max(0, ROOM_W - b.maxX), dT: Math.max(0, b.minY), dB: Math.max(0, ROOM_H - b.maxY),
+           minGap, close, back, wall, door, dance: onDance(t), warn: close || wall || door || onDance(t) };
+}
+
+/* ====================== Fortryd / gendan ====================== */
+const undoStack = [], redoStack = [];
+let lastCoalesce = { key: null, t: 0 };
+const snapshot = () => JSON.stringify({ t: state.tables, n: state.nextId, g: state.guests, d: state.dance });
+function pushHistory(coalesceKey) {
+  const now = Date.now();
+  if (coalesceKey && lastCoalesce.key === coalesceKey && now - lastCoalesce.t < 800) { lastCoalesce.t = now; return; }
+  lastCoalesce = { key: coalesceKey || null, t: now };
+  undoStack.push(snapshot());
+  if (undoStack.length > 150) undoStack.shift();
+  redoStack.length = 0;
+}
+function restore(s) {
+  const o = JSON.parse(s);
+  state.tables = o.t; state.nextId = o.n; state.guests = o.g; state.dance = o.d || null; syncDanceInputs();
+  pruneSelection();
+  if (nameDlg) fillNameDlg();
+  commit();
+}
+function undo() { if (!undoStack.length) return; redoStack.push(snapshot()); restore(undoStack.pop()); lastCoalesce.key = null; }
+function redo() { if (!redoStack.length) return; undoStack.push(snapshot()); restore(redoStack.pop()); lastCoalesce.key = null; }
+
+/* ====================== Handlinger ====================== */
+// Standardknapperne (opstilling, Opret borde) bevarer navnene: de eksisterende borde
+// flyttes ind på de nye pladser med samme nummer og samme navne.
+// opts.keepCount = bevar antal borde og personer pr. bord (bruges ved skift af opstilling)
+function generateFromGuests(guests, noHistory, opts = {}) {
+  const hasNames = t => t.names && Object.values(t.names).some(v => v && String(v).trim());
+  const old = state.tables.map(t => ({ ...t, names: { ...(t.names || {}) } }));
+  const keepNames = old.some(hasNames);
+  generateCore(guests, noHistory, opts.keepCount && old.length ? old.length : 0);
+  if (!keepNames && !(opts.keepCount && old.length)) return;
+  const n = state.tables.length;
+  // Hvilke gamle borde skal "flytte med"? Borde med navne først, derefter laveste nummer; de valgte beholder deres rækkefølge
+  const survivors = [...old].sort((a, b) => (hasNames(b) - hasNames(a)) || (a.id - b.id)).slice(0, n).sort((a, b) => a.id - b.id);
+  const tight = (state.layout || 'open-h').startsWith('tight');
+  let hidden = 0;
+  state.tables.forEach((t, i) => {
+    const o = survivors[i]; if (!o) return;
+    t.id = o.id;
+    // Borde der er redigeret (har navne) – og alle borde ved skift af opstilling – beholder deres antal personer.
+    // En tæt opstilling har ingen endepladser; det ønskede antal huskes (seatsPref) og kommer igen i en åben opstilling.
+    if (opts.keepCount || hasNames(o)) {
+      const want = o.seatsPref || seatsOf(o);
+      setSeats(t, tight ? Math.min(6, want) : want);
+      if (tight && want > 6) t.seatsPref = want; else delete t.seatsPref;
+    }
+    t.names = o.names;
+    const shown = new Set(seatSlots(t).map(sl => sl.key));
+    hidden += Object.entries(t.names).filter(([k, v]) => v && String(v).trim() && !shown.has(k)).length;
+    clampToRoom(t);
+  });
+  // Nye borde (flere end før) får de næste ledige numre
+  let next = Math.max(0, ...survivors.map(o => o.id)) + 1;
+  state.tables.slice(survivors.length).forEach(t => { t.id = next++; t.names = {}; });
+  state.tables.sort((a, b) => a.id - b.id);
+  state.nextId = next;
+  const lost = old.filter(o => hasNames(o) && !survivors.includes(o)).reduce((a, o) => a + Object.values(o.names).filter(v => v && String(v).trim()).length, 0);
+  relocateOffDance();
+  commit();
+  const msg = [];
+  if (lost) msg.push(`${lost} navne lå på borde, der ikke er plads til i den nye opstilling`);
+  if (lost) msg.push('Fortryd (Ctrl+Z) henter dem tilbage');
+  if (hidden) msg.push(tight ? `${hidden} navne på endepladser vises ikke i en tæt opstilling – de kommer igen, når du vælger en åben opstilling`
+                             : `${hidden} navne ligger på pladser, som bordet ikke har nu – vælg flere personer ved bordet for at se dem`);
+  if (msg.length) setTimeout(() => toast(msg.join('. ') + '.'), 60);
+  else if (keepNames) setTimeout(() => toast('Navnene er flyttet med til den nye opstilling.'), 60);
+}
+function generateCore(guests, noHistory, fixedNum) {
+  guests = Math.max(1, Math.min(MAX_GUESTS, Math.round(guests) || 6));
+  if (!noHistory) pushHistory();
+  state.guests = guests;
+  $('guest-input').value = guests;
+  const per = effPer();
+  const num = fixedNum || Math.ceil(guests / per);
+  state.tables = []; state.nextId = 1; clearSelection();
+  const ly = state.layout || 'open-h';
+  if (ly !== 'open-h') { placeLayout(ly, num, per); relocateOffDance(); fitView(); commit(); return; }
+
+  // Fordel borde, så der så vidt muligt er min. 1,20 m mellem borde og plads til stole langs væggene
+  // Rækker: min. 1,15 m fra bordkant (stolside) til væg. Kolonner: bordender (uden stole) mod sidevæggene.
+  // Ved 7–8 pers. skal der også være 1,15 m fra endestolenes bordkant til sidevæggene
+  const colEdge = per >= 7 ? SIDE_CLEAR + 0.05 : 0.95, rowEdge = SIDE_CLEAR + 0.05;
+  const fitCount = (size, room, edge) => Math.max(1, Math.floor((room - 2 * edge + MIN_TABLE_GAP) / (size + MIN_TABLE_GAP)));
+  const maxCols = Math.min(3, fitCount(TABLE_LONG, ROOM_W, colEdge)), RE = rowEdges(rowEdge), maxRows = fitN(TABLE_SHORT, ROOM_H, RE.top, RE.bottom);
+  let cols = 1;
+  while (cols < 3 && Math.ceil(num / cols) > maxRows) cols++;
+  if (cols > maxCols && Math.ceil(num / maxCols) <= maxRows) cols = maxCols;
+  const rows = Math.ceil(num / cols);
+  const colX = spreadPos(cols, TABLE_LONG, ROOM_W, colEdge);
+  const rowY = spreadPos(rows, TABLE_SHORT, ROOM_H, RE.top, RE.bottom, RE.hardTop, RE.hardBottom);
+
+  let created = 0;
+  for (let r = 0; r < rows && created < num; r++) {
+    const inRow = Math.min(cols, num - created);
+    let xs = colX;
+    if (inRow < cols) xs = inRow === 1 ? [ROOM_W / 2] : (inRow === 2 && cols === 3 ? [colX[0], colX[2]] : colX.slice(0, inRow));
+    for (const x of xs) {
+      if (created >= num) break;
+      const t = setSeats({ id: state.nextId++, cx: x, cy: rowY[r], angle: 0, ...(state.oneSide ? { oneSide: true } : {}) }, per);
+      clampToRoom(t); state.tables.push(t); created++;
+    }
+  }
+  relocateOffDance();
+  commit();
+}
+
+// Fordel n borde jævnt i g grupper (fx 10 borde i 3 = 4 + 3 + 3)
+const evenly = (n, g) => Array.from({ length: g }, (_, i) => Math.floor(n / g) + (i < n % g ? 1 : 0));
+// Placér count elementer af størrelse size jævnt i rummet med kantafstand edgeA/edgeB og mindst 1,20 m imellem
+function spreadPos(count, size, room, edgeA, edgeB = edgeA, hardA = 0.55, hardB = 0.55) {
+  const usable = room - edgeA - edgeB;
+  if (count === 1) return [n2(edgeA + usable / 2)];
+  let gap = Math.min(2.0, (usable - count * size) / (count - 1)), a = edgeA, b = edgeB;
+  if (gap < MIN_TABLE_GAP) { a = Math.min(a, hardA); b = Math.min(b, hardB); gap = Math.max(0.2, (room - a - b - count * size) / (count - 1)); }
+  const block = count * size + (count - 1) * gap, start = a + (room - a - b - block) / 2 + size / 2;
+  return Array.from({ length: count }, (_, i) => n2(start + i * (size + gap)));
+}
+const fitN = (size, room, edgeA, edgeB) => Math.max(1, Math.floor((room - edgeA - edgeB + MIN_TABLE_GAP) / (size + MIN_TABLE_GAP)));
+
+// De tre øvrige standardopstillinger (Åben vandret ligger i generateFromGuests)
+function placeLayout(ly, num, per) {
+  const add = (cx, cy, angle) => { const t = setSeats({ id: state.nextId++, cx: Math.round(cx * 1000) / 1000, cy: Math.round(cy * 1000) / 1000, angle, ...(state.oneSide ? { oneSide: true } : {}) }, per); clampToRoom(t); state.tables.push(t); };
+  const sideEdge = SIDE_CLEAR + 0.05;                 // stolside → væg
+  const doorEdge = CHAIR_ZONE + DOOR_CLEAR + 0.15;    // holder dørpassagerne fri
+  let capacity;
+  if (ly === 'tight-h') {
+    // Lange vandrette rækker, maks. 4 borde (7,28 m) så der er passage ved rækkeenderne
+    const perRow = Math.max(1, Math.min(4, Math.floor((ROOM_W - 2 * 0.8) / TABLE_LONG)));
+    const RE = rowEdges(doorEdge), maxRows = fitN(TABLE_SHORT, ROOM_H, RE.top, RE.bottom);
+    const rows = Math.max(1, Math.ceil(num / perRow));
+    const ys = spreadPos(rows, TABLE_SHORT, ROOM_H, RE.top, RE.bottom, RE.hardTop, RE.hardBottom);
+    evenly(num, rows).forEach((k, i) => { const x0 = (ROOM_W - k * TABLE_LONG) / 2 + TABLE_LONG / 2; for (let j = 0; j < k; j++) add(x0 + j * TABLE_LONG, ys[i], 0); });
+    capacity = perRow * maxRows;
+  } else if (ly === 'tight-v') {
+    // Lange lodrette rækker (90°), maks. 4 borde (7,28 m) i længden
+    const CE = colEdges(0.95, false);
+    const perCol = Math.max(1, Math.min(4, Math.floor((ROOM_H - CE.top - CE.bottom) / TABLE_LONG)));
+    const maxCols = fitN(TABLE_SHORT, ROOM_W, sideEdge, sideEdge);
+    const cols = Math.max(1, Math.ceil(num / perCol));
+    const xs = spreadPos(cols, TABLE_SHORT, ROOM_W, sideEdge, sideEdge);
+    evenly(num, cols).forEach((k, i) => { const y0 = CE.top + (ROOM_H - CE.top - CE.bottom - k * TABLE_LONG) / 2 + TABLE_LONG / 2; for (let j = 0; j < k; j++) add(xs[i], y0 + j * TABLE_LONG, 90); });
+    capacity = perCol * maxCols;
+  } else {
+    // Åben lodret: enkeltborde (90°) i et gitter med 1,20 m imellem
+    const endEdge = per >= 7 ? Math.max(1.3, sideEdge) : 1.3;   // bordender: fri af dørene i hjørnerne
+    const CE = colEdges(endEdge, per >= 7);
+    const maxCols = fitN(TABLE_SHORT, ROOM_W, sideEdge, sideEdge), maxRows = fitN(TABLE_LONG, ROOM_H, CE.top, CE.bottom);
+    let cols = 1;
+    while (cols < maxCols && Math.ceil(num / cols) > maxRows) cols++;
+    if (Math.ceil(num / cols) > maxRows) cols = Math.max(cols, Math.ceil(num / maxRows));
+    const rows = Math.ceil(num / cols);
+    const xs = spreadPos(cols, TABLE_SHORT, ROOM_W, sideEdge, sideEdge), ys = spreadPos(rows, TABLE_LONG, ROOM_H, CE.top, CE.bottom, CE.hardTop, CE.hardBottom);
+    evenly(num, rows).forEach((k, i) => {
+      // rækker med færre borde centreres
+      const step = cols > 1 ? xs[1] - xs[0] : 0;
+      const row = Array.from({ length: k }, (_, j) => xs[0] + (j + (cols - k) / 2) * step);
+      row.forEach(x => add(x, ys[i], 90));
+    });
+    capacity = maxCols * maxRows;
+  }
+  if (num > capacity) setTimeout(() => toast(`${LAYOUT_NAMES[ly]}: der er plads til ${capacity} borde (${capacity * per} pers.) med de krævede afstande – nogle borde står for tæt.`), 50);
+}
+function setLayout(ly) {
+  if (!LAYOUT_NAMES[ly]) return;
+  state.layout = ly;
+  // Skift af opstilling: samme borde (antal, personer, navne) – kun placeringen ændres
+  generateFromGuests(parseInt($('guest-input').value, 10) || state.guests || 60, false, { keepCount: true });
+}
+
+function findFreePosition(px, py, angle, seats) {
+  const conflict = c => onDance(c) || state.tables.some(o => tooClose(c, o));
+  const c0 = setSeats({ id: -1, cx: px, cy: py, angle }, seats); clampToRoom(c0);
+  if (!conflict(c0)) return c0;
+  for (let rad = 0.3; rad <= 5.5; rad += 0.3) for (let i = 0; i < 20; i++) {
+    const th = i / 20 * Math.PI * 2;
+    const c = setSeats({ id: -1, cx: px + Math.cos(th) * rad, cy: py + Math.sin(th) * rad, angle }, seats);
+    clampToRoom(c); if (!conflict(c)) return c;
+  }
+  return c0;
+}
+function addTable(angle) {
+  if (settings.locked) return;
+  pushHistory();
+  const a = snapToAllowedAngle(angle);
+  const per = state.oneSide ? 3 : (state.perTable || 6);
+  const p = findFreePosition(ROOM_W / 2, ROOM_H / 2 + 0.5, a, per);
+  const t = setSeats({ id: state.nextId++, cx: maybeSnap(p.cx), cy: maybeSnap(p.cy), angle: a, ...(state.oneSide ? { oneSide: true } : {}) }, per);
+  clampToRoom(t); state.tables.push(t); selectOnly(t.id);
+  commit();
+}
+// Anvend en ændring på alle valgte borde
+function withSel(fn, coalesce) {
+  const list = selList(); if (!list.length || settings.locked) return;
+  pushHistory(coalesce); list.forEach(t => { fn(t); clampToRoom(t); });
+  commit();
+}
+const rotateStep = () => withSel(t => { t.angle = snapToAllowedAngle(t.angle + 15); });
+// Vinkelknapperne 0–90° bevarer, om bordet er vendt (180°)
+const setAngle = a => withSel(t => { t.angle = snapToAllowedAngle(a + (t.angle >= 180 ? 180 : 0)); });
+const flipSel = () => withSel(t => { t.angle = snapToAllowedAngle(t.angle + 180); });
+const setSeatsSel = n => withSel(t => { setSeats(t, n); });
+const stepSeats = d => { const p = sel(); if (!p) return; setSeatsSel(Math.max(1, Math.min(maxSeats(p), seatsOf(p) + d))); };
+const toggleOneSideSel = () => { const list = selList(); if (!list.length) return; const on = !list.every(t => t.oneSide); withSel(t => setOneSide(t, on)); };
+function duplicateSel() {
+  const list = selList(); if (!list.length || settings.locked) return;
+  pushHistory();
+  const ids = [];
+  if (list.length === 1) {
+    const s = list[0], p = findFreePosition(s.cx + 1.3, s.cy + 1.3, s.angle, seatsOf(s));
+    const t = setSeats({ id: state.nextId++, cx: maybeSnap(p.cx), cy: maybeSnap(p.cy), angle: s.angle, ...(s.oneSide ? { oneSide: true } : {}) }, seatsOf(s));
+    clampToRoom(t); state.tables.push(t); ids.push(t.id);
+  } else {
+    // Kopiér gruppen samlet (bevarer indbyrdes placering) til første ledige forskydning
+    const L = groupLimits(list), fits = ([dx, dy]) => dx >= L.minDx && dx <= L.maxDx && dy >= L.minDy && dy <= L.maxDy;
+    const cands = [[0, 1.95], [0, -1.95], [3.0, 0], [-3.0, 0], [1.3, 1.3], [-1.3, 1.3], [1.3, -1.3], [-1.3, -1.3], [0, 3.9], [0, -3.9], [0.5, 0.5]];
+    let off = cands.find(o => fits(o) && !list.some(t => state.tables.some(x => tooClose({ ...t, id: -1, cx: t.cx + o[0], cy: t.cy + o[1] }, x))));
+    if (!off) off = cands.find(fits) || [0, 0];
+    for (const s of list) {
+      const t = setSeats({ id: state.nextId++, cx: maybeSnap(s.cx + off[0]), cy: maybeSnap(s.cy + off[1]), angle: s.angle, ...(s.oneSide ? { oneSide: true } : {}) }, seatsOf(s));
+      clampToRoom(t); state.tables.push(t); ids.push(t.id);
+    }
+  }
+  selIds.clear(); ids.forEach(i => selIds.add(i)); selectedId = ids[ids.length - 1];
+  commit();
+}
+function deleteSel() {
+  if (!selIds.size || settings.locked) return;
+  pushHistory();
+  state.tables = state.tables.filter(t => !selIds.has(t.id)); clearSelection();
+  commit();
+}
+function selectAll() { if (settings.locked) return; selIds.clear(); state.tables.forEach(t => selIds.add(t.id)); selectedId = state.tables.length ? state.tables[state.tables.length - 1].id : null; updateUI(); render(); }
+function setMultiMode(on) {
+  multiMode = on;
+  ['multi-btn', 'btn-multi'].forEach(id => { $(id).classList.toggle('on', on); $(id).setAttribute('aria-pressed', on); });
+  $('multi-label').textContent = on ? 'Vælg flere: til' : 'Vælg flere';
+  $('btn-multi').textContent = on ? 'Vælg flere: til' : 'Vælg flere';
+  if (on) toast('Tryk på borde for at vælge flere. Træk i baggrunden for at markere et område.');
+}
+function resetRoom() {
+  if (settings.locked || !state.tables.length) return;
+  if (!confirm('Fjern alle borde fra salen? (Kan fortrydes)')) return;
+  pushHistory();
+  state.tables = []; clearSelection();
+  commit();
+}
+function nudge(dx, dy) {
+  const list = selList(); if (!list.length || settings.locked) return;
+  pushHistory('nudge');
+  moveGroup(list, list.map(t => ({ x: t.cx, y: t.cy })), dx, dy, groupLimits(list));
+  commit();
+}
+
+/* ====================== UI-opdatering ====================== */
+function commit() { updateUI(); render(); scheduleHashSave(); }
+
+function updateUI() {
+  const nT = state.tables.length, seats = totalSeats();
+  $('st-guests').textContent = state.guests;
+  $('st-tables').textContent = nT;
+  $('st-seats').textContent = seats;
+  $('st-area').textContent = `Borde ${fmt(nT * TABLE_LONG * TABLE_SHORT, 1)} m²`;
+  previewGuests();
+
+  let wallT = 0, closeT = 0, doorT = 0, danceT = 0;
+  for (const t of state.tables) { const s = tableStatus(t); if (s.wall) wallT++; if (s.close) closeT++; if (s.door) doorT++; if (s.dance) danceT++; }
+  const msgs = [];
+  if (closeT) msgs.push(`${closeT} bord(e) har under 1,20 m til et andet bord.`);
+  if (danceT) msgs.push(`${danceT} bord(e) står på dansegulvet.`);
+  if (doorT) msgs.push(`${doorT} bord(e) spærrer foran en dør (der skal være 1,00 m fri passage).`);
+  if (wallT) msgs.push(`${wallT} bord(e) har under 1,15 m fra bordkant (stolside) til væg.`);
+  if (seats < state.guests) msgs.push(`Der mangler ${state.guests - seats} pladser til ${state.guests} gæster.`);
+  // Kapacitet: pladser på planen i forhold til antal gæster
+  const diff = seats - state.guests;
+  $('st-cap').innerHTML = state.guests
+    ? `<span>Kapacitet ${seats} / ${state.guests} gæster</span>` + (diff >= 0 ? `<span class="ok">${diff} ledige</span>` : `<span class="miss">mangler ${-diff}</span>`)
+    : `<span>Kapacitet</span><span class="ok">${seats} pladser</span>`;
+  const wb = $('warnbox');
+  wb.classList.toggle('hidden', !msgs.length); wb.innerHTML = msgs.map(esc).join('<br>');
+
+  $('sh-text').textContent = `${nT} borde · ${seats} pl. · ${state.guests} gæster`;
+  $('sh-dot').classList.toggle('warn', msgs.length > 0);
+
+  $('tb-undo').disabled = !undoStack.length;
+  $('tb-redo').disabled = !redoStack.length;
+
+  const t = sel(), list = selList(), nSel = list.length, multi = nSel > 1;
+  const editable = !!t && !settings.locked;
+  $('insp-clear').classList.toggle('hidden', multi);
+  body.classList.toggle('has-sel', editable);
+  body.classList.toggle('locked', settings.locked);
+  document.querySelectorAll('#inspector [data-action="add"]').forEach(b => b.disabled = settings.locked);
+
+  if (t) {
+    const s = tableStatus(t), sc = seatsOf(t);
+    const selSeats = list.reduce((a, x) => a + seatsOf(x), 0);
+    const sameAngle = list.every(x => x.angle === t.angle);
+    $('insp-title').textContent = multi ? `${nSel} borde valgt` : `Bord B${t.id}`;
+    $('insp-orient').textContent = multi ? `${sameAngle ? t.angle + '° · ' : ''}${selSeats} pladser` : `${t.angle}° · ${sc} pladser`;
+    $('insp-controls').classList.toggle('hidden', !editable);
+    $('insp-controls').style.display = editable ? 'flex' : '';
+    $('insp-hint').classList.add('hidden');
+    $('insp-seats').textContent = `${multi ? selSeats : sc} pladser`;
+    const sameSeats = list.every(x => seatsOf(x) === sc);
+    document.querySelectorAll('#seat-btns .btn').forEach(b => b.classList.toggle('sel', sameSeats && +b.dataset.n === sc));
+    const allOne = list.every(x => x.oneSide), anyOne = list.some(x => x.oneSide);
+    $('tg-oneside-t').checked = allOne; $('tg-oneside-t').indeterminate = anyOne && !allOne;
+    document.querySelectorAll('#seat-btns .btn').forEach(b => {
+      const n = +b.dataset.n; b.disabled = anyOne && n > 5;
+      b.title = anyOne ? (n === 4 ? '3 + 1 i enden' : n === 5 ? '3 + 1 i hver ende' : '') : (n === 7 ? '6 + 1 i enden' : n === 8 ? '6 + 1 i hver ende' : '');
+    });
+    $('seat-note').textContent = anyOne
+      ? 'Kun én side: 1–3 på langsiden. 4 og 5: én stol i den ene / begge ender. Vend bordet 180° for at flytte stolene til den anden side.'
+      : '1–6: fordelt på langsiderne (3+3). 7 og 8: én stol i den ene / begge ender.';
+    $('qb-oneside').classList.toggle('on', allOne);
+    document.querySelectorAll('#angle-btns .btn').forEach(b => b.classList.toggle('sel', sameAngle && +b.dataset.angle === t.angle % 180 && t.angle % 180 <= 90));
+    const gap = s.minGap === Infinity ? '—' : `${Math.round(s.minGap * 100)} cm`;
+    $('insp-clear').innerHTML = `
+      <div><span>Venstre væg</span><span>${fmt(s.dL)} m</span></div>
+      <div><span>Højre væg</span><span>${fmt(s.dR)} m</span></div>
+      <div><span>Scenevæg (top)</span><span>${fmt(s.dT)} m</span></div>
+      <div><span>Bundvæg</span><span>${fmt(s.dB)} m</span></div>
+      <div><span>Nærmeste bord (min. 120)</span><span class="${s.close ? 'c-warn' : ''}">${gap}</span></div>
+      <div><span>Bordkant → væg (min. 115)</span><span class="${s.wall ? 'c-warn' : ''}">${s.back.d === Infinity ? '—' : Math.round(s.back.d * 100) + ' cm'}</span></div>
+      <div class="st ${s.warn ? 'c-warn' : 'c-ok'}"><span>Status</span><span>${s.dance ? 'Står på dansegulvet!' : s.door ? 'Spærrer for en dør!' : s.close && s.wall ? 'For tæt på bord og væg!' : s.close ? 'Under 120 cm til bord!' : s.wall ? 'Under 115 cm til væg!' : 'OK'}</span></div>`;
+    // quickbar
+    $('qb-id').textContent = multi ? `${nSel} borde` : `B${t.id}`;
+    $('qb-a0').classList.toggle('on', list.every(x => x.angle % 180 === 0));
+    $('qb-a90').classList.toggle('on', list.every(x => x.angle % 180 === 90));
+    $('qb-seats').textContent = sameSeats ? `${sc} pers.` : 'blandet';
+  } else {
+    $('insp-title').textContent = settings.locked ? 'Opstillingen er låst' : 'Intet bord valgt';
+    $('insp-orient').textContent = '—';
+    $('insp-controls').classList.add('hidden');
+    $('insp-hint').classList.remove('hidden');
+  }
+  updateNamesUI(t, multi);
+  updateScaleInfo();
+}
+
+// Navnefelter for valgt bord – bygges kun om, når bord eller pladser ændres (så fokus bevares)
+let namesKey = '';
+function updateNamesUI(t, multi) {
+  const box = $('insp-names');
+  if (!t || multi || settings.locked) { box.classList.add('hidden'); namesKey = ''; return; }
+  box.classList.remove('hidden');
+  const slots = seatSlots(t), key = t.id + ':' + slots.map(x => x.key).join(',');
+  const list = $('names-list');
+  if (key !== namesKey) {
+    namesKey = key;
+    list.innerHTML = slots.map(sl => `<label class="name-row"><span class="no${sl.side === 'left' || sl.side === 'right' ? ' end' : ''}">${sl.no}</span>` +
+      `<input class="field" type="text" maxlength="40" autocomplete="off" autocapitalize="words" enterkeyhint="next" data-seat="${sl.key}" placeholder="Plads ${sl.no}${sl.side === 'left' || sl.side === 'right' ? ' (ende)' : ''}" /></label>`).join('');
+  }
+  list.querySelectorAll('input').forEach(inp => { if (document.activeElement !== inp) inp.value = seatName(t, inp.dataset.seat); });
+}
+function focusSeat(key) {
+  if (isNarrow()) toggleSheet(true);
+  requestAnimationFrame(() => {
+    const inp = document.querySelector(`#names-list input[data-seat="${key}"]`) || document.querySelector('#names-list input');
+    if (!inp) return;
+    inp.focus({ preventScroll: true }); inp.select();
+    inp.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  });
+}
+function clearNames() {
+  const list = selList(); if (!list.length || !list.some(t => t.names && Object.values(t.names).some(Boolean))) return;
+  pushHistory(); list.forEach(t => { t.names = {}; }); namesKey = ''; commit();
+}
+
+function previewGuests() {
+  if (document.activeElement !== $('guest-input') && String(state.guests) !== $('guest-input').value) $('guest-input').value = state.guests;
+  const raw = parseInt($('guest-input').value, 10);
+  const g = isNaN(raw) || raw < 1 ? 0 : Math.min(MAX_GUESTS, raw);
+  const per = effPer(), nT = Math.ceil(g / per);
+  document.querySelectorAll('#layout-btns .ly').forEach(b => b.classList.toggle('sel', b.dataset.layout === (state.layout || 'open-h')));
+  const ly = state.layout || 'open-h';
+  $('layout-note').textContent = ly.startsWith('tight') && (state.perTable || 6) > 6
+    ? `${LAYOUT_NAMES[ly]}: bordenderne står mod hinanden, så der regnes med 6 pers. pr. bord.`
+    : `Valgt: ${LAYOUT_NAMES[ly]}. "Opret borde" bruger denne opstilling.`;
+  $('per-table').disabled = !!state.oneSide;
+  $('tg-oneside').checked = !!state.oneSide;
+  $('guest-preview').innerHTML = `<span>${g} gæster à ${per}${state.oneSide ? ' (én side)' : ''} → <strong>${nT} ${nT === 1 ? 'bord' : 'borde'}</strong></span><span class="ok">${nT * per} pladser</span>`;
+}
+
+/* ====================== Tegning (fælles for skærm og print) ====================== */
+function buildPlan(o) {
+  const { toX, toY, scale: sc, u } = o;
+  const FS = 'font-family="Inter, Helvetica, Arial, sans-serif"';
+  const FM = 'font-family="Inter, Helvetica, Arial, sans-serif"';
+  const r = v => Math.round(v * 100) / 100;
+  const x0 = toX(0), y0 = toY(0), x1 = toX(ROOM_W), y1 = toY(ROOM_H);
+  let s = '';
+
+  // Gulv + gitter (0,5 m)
+  s += `<rect x="${r(x0)}" y="${r(y0)}" width="${r(x1 - x0)}" height="${r(y1 - y0)}" fill="#ffffff"/>`;
+  if (!o.clean) s += `<g stroke-width="${r(0.75 * u)}">`;
+  if (!o.clean) for (let i = 1; i < ROOM_W * 2; i++) { const x = r(toX(i / 2)); s += `<line x1="${x}" y1="${r(y0)}" x2="${x}" y2="${r(y1)}" stroke="${i % 2 ? '#eef0f3' : '#d5d9df'}"/>`; }
+  if (!o.clean) { for (let i = 1; i < ROOM_H * 2; i++) { const y = r(toY(i / 2)); s += `<line x1="${r(x0)}" y1="${y}" x2="${r(x1)}" y2="${y}" stroke="${i % 2 ? '#eef0f3' : '#d5d9df'}"/>`; }
+  s += `</g>`; }
+
+  // Scene (uden for rummet)
+  const sx = toX(STAGE_X), sw = STAGE_W * sc, sh = STAGE_DEPTH * sc, sy = y0 - sh;
+  const sf = o.clean ? Math.min(sh * 0.3, sw * 0.09) : Math.min(12 * u, sh * 0.26, sw * 0.075);
+  s += `<rect x="${r(sx)}" y="${r(sy)}" width="${r(sw)}" height="${r(sh)}" fill="${o.clean ? '#eceef1' : '#d0d3d8'}" stroke="#1b1e23" stroke-width="${r(2 * u)}"/>`;
+  if (!o.clean) {
+    s += `<line x1="${r(sx)}" y1="${r(sy)}" x2="${r(sx + sw)}" y2="${r(sy + sh)}" stroke="#aeb3ba" stroke-width="${r(0.8 * u)}" stroke-dasharray="${r(4 * u)} ${r(4 * u)}"/>`;
+    s += `<line x1="${r(sx + sw)}" y1="${r(sy)}" x2="${r(sx)}" y2="${r(sy + sh)}" stroke="#aeb3ba" stroke-width="${r(0.8 * u)}" stroke-dasharray="${r(4 * u)} ${r(4 * u)}"/>`;
+  }
+  s += `<text x="${r(sx + sw / 2)}" y="${r(sy + sh / 2 + (o.clean ? sf * 0.36 : -sf * 0.15))}" text-anchor="middle" fill="#1b1e23" font-size="${r(sf)}" font-weight="700" ${FS}>${o.clean ? 'Scene' : 'SCENE'}</text>`;
+  if (!o.clean) s += `<text x="${r(sx + sw / 2)}" y="${r(sy + sh / 2 + sf * 1.05)}" text-anchor="middle" fill="#4a4f57" font-size="${r(sf * 0.82)}" font-weight="600" ${FM}>4,00 m</text>`;
+
+  // Vægge
+  s += `<rect x="${r(x0)}" y="${r(y0)}" width="${r(x1 - x0)}" height="${r(y1 - y0)}" fill="none" stroke="#1b1e23" stroke-width="${r(3.5 * u)}"/>`;
+
+  // Dørblad + stiplet slaglinje (kvartcirkel) for en hængslet dør – ind i salen eller udadgående
+  const doorSwing = (d, wpos, a, b, horiz) => {
+    const inward = { top: [0, 1], bottom: [0, -1], left: [1, 0], right: [-1, 0] }[d.wall];
+    const dir = d.swing === 'out' ? [-inward[0], -inward[1]] : inward;
+    const hAt = d.hinge === 'from' ? a : b, fAt = d.hinge === 'from' ? b : a, w = Math.abs(b - a);
+    const H = horiz ? [hAt, wpos] : [wpos, hAt], F = horiz ? [fAt, wpos] : [wpos, fAt];
+    const E = [H[0] + dir[0] * w, H[1] + dir[1] * w];
+    const cross = (E[0] - H[0]) * (F[1] - H[1]) - (E[1] - H[1]) * (F[0] - H[0]);
+    return `<line x1="${r(H[0])}" y1="${r(H[1])}" x2="${r(E[0])}" y2="${r(E[1])}" stroke="#1b1e23" stroke-width="${r(1.6 * u)}"/>` +
+      `<path d="M${r(E[0])} ${r(E[1])} A${r(w)} ${r(w)} 0 0 ${cross > 0 ? 1 : 0} ${r(F[0])} ${r(F[1])}" fill="none" stroke="#646a73" stroke-width="${r(0.8 * u)}" stroke-dasharray="${r(3 * u)} ${r(2 * u)}"/>`;
+  };
+  // Døre: åbning i væggen + karme + "Dør"; fri passage vises på skærmen sammen med stolezonerne
+  for (const d of DOORS) {
+    const horiz = d.wall === 'top' || d.wall === 'bottom';
+    const wy = d.wall === 'top' ? y0 : y1, wx = d.wall === 'left' ? x0 : x1;
+    const a = horiz ? toX(d.from) : toY(d.from), b = horiz ? toX(d.to) : toY(d.to);
+    const wt = 3.5 * u, jam = 7 * u;
+    if (!o.clean && o.showZones && !d.slide && !d.outward) {
+      const z = doorZone(d), zx = toX(Math.min(...z.map(p => p.x))), zy = toY(Math.min(...z.map(p => p.y)));
+      const zw = toX(Math.max(...z.map(p => p.x))) - zx, zh = toY(Math.max(...z.map(p => p.y))) - zy;
+      s += `<rect x="${r(zx)}" y="${r(zy)}" width="${r(zw)}" height="${r(zh)}" fill="rgba(154,160,168,.13)" stroke="#9aa0a8" stroke-width="${r(0.8 * u)}" stroke-dasharray="${r(3 * u)} ${r(2 * u)}" style="pointer-events:none"/>`;
+    }
+    if (horiz && d.slide) {
+      // Skydedør (som skitsen): åbning i væggen, to dørblade uden for væggen – ét ved hver karm –
+      // hver med en tovejspil ←→, og teksten "Dør" midt imellem
+      s += `<rect x="${r(a)}" y="${r(wy - wt)}" width="${r(b - a)}" height="${r(2 * wt)}" fill="#ffffff"/>`;
+      s += `<line x1="${r(a)}" y1="${r(wy - jam)}" x2="${r(a)}" y2="${r(wy + jam * 0.6)}" stroke="#1b1e23" stroke-width="${r(2 * u)}"/><line x1="${r(b)}" y1="${r(wy - jam)}" x2="${r(b)}" y2="${r(wy + jam * 0.6)}" stroke="#1b1e23" stroke-width="${r(2 * u)}"/>`;
+      const L = b - a, out = d.wall === 'bottom' ? 1 : -1, ly0 = wy + out * (wt + 3 * u), pt = Math.max(1.6 * u, 0.035 * sc);
+      const leaves = [[a - L * 0.18, a + L * 0.32], [b - L * 0.32, b + L * 0.18]];
+      for (const [p0, p1] of leaves) {
+        s += `<line x1="${r(p0)}" y1="${r(ly0)}" x2="${r(p1)}" y2="${r(ly0)}" stroke="#1b1e23" stroke-width="${r(pt)}" stroke-linecap="butt"/>`;
+        const ay = ly0 + out * Math.max(4.5 * u, 0.09 * sc), m0 = (p0 + p1) / 2, half = (p1 - p0) * 0.32, ah = Math.max(1.8 * u, 0.035 * sc);
+        s += `<line x1="${r(m0 - half)}" y1="${r(ay)}" x2="${r(m0 + half)}" y2="${r(ay)}" stroke="#4a4f57" stroke-width="${r(0.9 * u)}"/>`;
+        s += `<path d="M${r(m0 - half + ah * 1.5)} ${r(ay - ah)} L${r(m0 - half)} ${r(ay)} L${r(m0 - half + ah * 1.5)} ${r(ay + ah)} M${r(m0 + half - ah * 1.5)} ${r(ay - ah)} L${r(m0 + half)} ${r(ay)} L${r(m0 + half - ah * 1.5)} ${r(ay + ah)}" fill="none" stroke="#4a4f57" stroke-width="${r(0.9 * u)}" stroke-linejoin="round"/>`;
+      }
+    } else if (horiz) {
+      s += `<rect x="${r(a)}" y="${r(wy - wt)}" width="${r(b - a)}" height="${r(2 * wt)}" fill="#ffffff"/>`;
+      s += `<line x1="${r(a)}" y1="${r(wy - jam)}" x2="${r(a)}" y2="${r(wy + jam)}" stroke="#1b1e23" stroke-width="${r(2 * u)}"/><line x1="${r(b)}" y1="${r(wy - jam)}" x2="${r(b)}" y2="${r(wy + jam)}" stroke="#1b1e23" stroke-width="${r(2 * u)}"/>`;
+      if (d.swing) s += doorSwing(d, wy, a, b, true);
+      else s += `<line x1="${r(a)}" y1="${r(wy)}" x2="${r(b)}" y2="${r(wy)}" stroke="#9aa0a8" stroke-width="${r(0.8 * u)}" stroke-dasharray="${r(3 * u)} ${r(2 * u)}"/>`;
+    } else {
+      s += `<rect x="${r(wx - wt)}" y="${r(a)}" width="${r(2 * wt)}" height="${r(b - a)}" fill="#ffffff"/>`;
+      s += `<line x1="${r(wx - jam)}" y1="${r(a)}" x2="${r(wx + jam)}" y2="${r(a)}" stroke="#1b1e23" stroke-width="${r(2 * u)}"/><line x1="${r(wx - jam)}" y1="${r(b)}" x2="${r(wx + jam)}" y2="${r(b)}" stroke="#1b1e23" stroke-width="${r(2 * u)}"/>`;
+      if (d.swing) s += doorSwing(d, wx, a, b, false);
+      else s += `<line x1="${r(wx)}" y1="${r(a)}" x2="${r(wx)}" y2="${r(b)}" stroke="#9aa0a8" stroke-width="${r(0.8 * u)}" stroke-dasharray="${r(3 * u)} ${r(2 * u)}"/>`;
+    }
+    // Teksten står uden for ydervæggen (som på skitsen), så den ikke kolliderer i hjørnerne
+    const lab = d.label || 'Dør';
+    const df = d.slide ? Math.min(o.clean ? 0.26 * sc : Math.max(8 * u, 0.2 * sc), (b - a) * 0.34 / (lab.length * 0.6))
+      : o.clean ? Math.min(0.28 * sc, (b - a) * 1.2 / (lab.length * 0.6)) : Math.max(8 * u, Math.min(11 * u, 0.22 * sc, (b - a) * 1.1 / (lab.length * 0.6)));
+    const inset = (d.outward ? 1 : -1) * (o.clean ? 0.2 * sc : Math.max(9 * u, 0.2 * sc));
+    let lx, ly, rot = 0;
+    if (d.slide && horiz) { lx = (a + b) / 2; ly = wy + (d.wall === 'bottom' ? 1 : -1) * (3.5 * u + Math.max(1.6 * u, 0.035 * sc)); }
+    else if (d.wall === 'top') { lx = (a + b) / 2; ly = wy + inset; }
+    else if (d.wall === 'bottom') { lx = (a + b) / 2; ly = wy - inset; }
+    else if (d.wall === 'left') {
+      lx = wx + inset; ly = (a + b) / 2; rot = -90;   // læses nedefra og op
+      // "Dør ud" står inde i salen lige under døren, så den ikke ligger oven i slaglinjen fra døren mod scenen
+      if (d.outward) ly = b + lab.length * df * 0.32 + 3 * u;
+    }
+    else { lx = wx - inset; ly = (a + b) / 2; rot = 90; }
+    s += `<text x="${r(lx)}" y="${r(ly)}" dy="0.35em" text-anchor="middle"${rot ? ` transform="rotate(${rot} ${r(lx)} ${r(ly)})"` : ''} font-size="${r(df)}" font-weight="600" fill="#4a4f57" style="pointer-events:none" ${FS}>${d.label || 'Dør'}</text>`;
+  }
+
+  // Målsætning af rum
+  if (o.showDims) {
+    const dy = y1 + 30 * u, dx = x1 + 18 * u, tk = 5 * u, ext = 3 * u;
+    s += `<g stroke="#1b1e23" stroke-width="${r(0.9 * u)}" fill="none">`;
+    s += `<line x1="${r(x0)}" y1="${r(y1 + ext)}" x2="${r(x0)}" y2="${r(dy + tk)}" stroke="#9aa0a8"/><line x1="${r(x1)}" y1="${r(y1 + ext)}" x2="${r(x1)}" y2="${r(dy + tk)}" stroke="#9aa0a8"/>`;
+    s += `<line x1="${r(x0)}" y1="${r(dy)}" x2="${r(x1)}" y2="${r(dy)}"/>`;
+    s += `<line x1="${r(x0 - tk * .7)}" y1="${r(dy + tk * .7)}" x2="${r(x0 + tk * .7)}" y2="${r(dy - tk * .7)}" stroke-width="${r(1.6 * u)}"/><line x1="${r(x1 - tk * .7)}" y1="${r(dy + tk * .7)}" x2="${r(x1 + tk * .7)}" y2="${r(dy - tk * .7)}" stroke-width="${r(1.6 * u)}"/>`;
+    s += `<line x1="${r(x1 + ext)}" y1="${r(y0)}" x2="${r(dx + tk)}" y2="${r(y0)}" stroke="#9aa0a8"/><line x1="${r(x1 + ext)}" y1="${r(y1)}" x2="${r(dx + tk)}" y2="${r(y1)}" stroke="#9aa0a8"/>`;
+    s += `<line x1="${r(dx)}" y1="${r(y0)}" x2="${r(dx)}" y2="${r(y1)}"/>`;
+    s += `<line x1="${r(dx - tk * .7)}" y1="${r(y0 + tk * .7)}" x2="${r(dx + tk * .7)}" y2="${r(y0 - tk * .7)}" stroke-width="${r(1.6 * u)}"/><line x1="${r(dx - tk * .7)}" y1="${r(y1 + tk * .7)}" x2="${r(dx + tk * .7)}" y2="${r(y1 - tk * .7)}" stroke-width="${r(1.6 * u)}"/>`;
+    s += `</g>`;
+    s += `<text x="${r((x0 + x1) / 2)}" y="${r(dy + 14 * u)}" text-anchor="middle" fill="#1b1e23" font-size="${r(11.5 * u)}" font-weight="600" ${FM}>9,00 m</text>`;
+    const tx = dx + 5 * u, ty = (y0 + y1) / 2;
+    s += `<text x="${r(tx)}" y="${r(ty)}" text-anchor="middle" transform="rotate(90 ${r(tx)} ${r(ty)})" fill="#1b1e23" font-size="${r(11.5 * u)}" font-weight="600" ${FM}>10,50 m</text>`;
+  }
+
+  // Dansegulv (under bordene)
+  if (state.dance) {
+    const d = state.dance, dx = toX(d.x), dy = toY(d.y), dw = d.w * sc, dh = d.h * sc, pid = o.clean ? 'dfp-p' : 'dfp-s';
+    const stp = Math.max(4 * u, 0.25 * sc);
+    s += `<defs><pattern id="${pid}" width="${r(stp)}" height="${r(stp)}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="${r(stp)}" height="${r(stp)}" fill="${o.clean ? '#f6f7f9' : '#f3ecdf'}"/><line x1="0" y1="0" x2="0" y2="${r(stp)}" stroke="${o.clean ? '#dfe2e6' : '#e2d6c0'}" stroke-width="${r(stp * 0.45)}"/></pattern></defs>`;
+    s += `<g data-dance="1"${o.interactive && !settings.locked ? ' style="cursor:move"' : ''}><rect x="${r(dx)}" y="${r(dy)}" width="${r(dw)}" height="${r(dh)}" fill="url(#${pid})" stroke="${o.clean ? '#9aa0a8' : '#b89b6a'}" stroke-width="${r(1.4 * u)}" stroke-dasharray="${r(6 * u)} ${r(3 * u)}"/>`;
+    const lf = Math.min(o.clean ? 0.42 * sc : Math.max(10 * u, 0.32 * sc), dw / 8);
+    s += `<text x="${r(dx + dw / 2)}" y="${r(dy + dh / 2)}" dy="${o.clean ? '0.35em' : '-0.1em'}" text-anchor="middle" font-size="${r(lf)}" font-weight="700" fill="${o.clean ? '#646a73' : '#8a6d3b'}" style="pointer-events:none" ${FS}>Dansegulv</text>`;
+    if (!o.clean) s += `<text x="${r(dx + dw / 2)}" y="${r(dy + dh / 2)}" dy="1.2em" text-anchor="middle" font-size="${r(lf * 0.72)}" font-weight="600" fill="#8a6d3b" style="pointer-events:none" ${FS}>${fmt(d.w)} × ${fmt(d.h)} m</text>`;
+    s += `</g>`;
+  }
+
+  // Borde (navne samles i et lag ovenpå, så de ikke dækkes af nabobordene)
+  let nameLayer = '';
+  for (const t of state.tables) {
+    const st = tableStatus(t);
+    const isSel = o.interactive && selIds.has(t.id);
+    const tw = TABLE_LONG * sc, th = TABLE_SHORT * sc, cz = CHAIR_ZONE * sc;
+    const zf = o.clean ? 'none' : st.warn ? 'rgba(230,150,40,.20)' : isSel ? 'rgba(68,114,196,.16)' : 'rgba(68,114,196,.07)';
+    const zs = st.warn ? '#d68a1c' : '#4472c4';
+    const dash = `stroke-dasharray="${r(3 * u)} ${r(2 * u)}"`;
+    s += `<g data-table-id="${t.id}" transform="translate(${r(toX(t.cx))} ${r(toY(t.cy))}) rotate(${t.angle})">`;
+    const cl = chairLayout(t);
+    if (o.showZones) {
+      if (cl.top) s += `<rect x="${r(-tw / 2)}" y="${r(-th / 2 - cz)}" width="${r(tw)}" height="${r(cz)}" fill="${zf}" stroke="${zs}" stroke-width="${r(0.9 * u)}" ${dash}/>`;
+      if (cl.bottom) s += `<rect x="${r(-tw / 2)}" y="${r(th / 2)}" width="${r(tw)}" height="${r(cz)}" fill="${zf}" stroke="${zs}" stroke-width="${r(0.9 * u)}" ${dash}/>`;
+      if (t.endLeft) s += `<rect x="${r(-tw / 2 - cz)}" y="${r(-th / 2)}" width="${r(cz)}" height="${r(th)}" fill="${zf}" stroke="${zs}" stroke-width="${r(0.9 * u)}" ${dash}/>`;
+      if (t.endRight) s += `<rect x="${r(tw / 2)}" y="${r(-th / 2)}" width="${r(cz)}" height="${r(th)}" fill="${zf}" stroke="${zs}" stroke-width="${r(0.9 * u)}" ${dash}/>`;
+    } else {
+      // usynligt greb, så det er let at ramme bordet på touch
+      s += `<rect x="${r(-tw / 2)}" y="${r(-th / 2 - cz)}" width="${r(tw)}" height="${r(th + 2 * cz)}" fill="transparent"/>`;
+    }
+    const cw = Math.max(6 * u, 0.36 * sc), cd = Math.max(5 * u, 0.34 * sc), g = 2 * u;
+    const showNo = o.interactive && isSel && selIds.size === 1;
+    let act = '';
+    for (const sl of seatSlots(t)) {
+      const isEnd = sl.side === 'left' || sl.side === 'right';
+      const W = isEnd ? cd : cw, H = isEnd ? cw : cd, cx = sl.x * sc, cy = sl.y * sc;
+      const named = !!seatName(t, sl.key);
+      // Pladsen, der redigeres i navnedialogen, markeres på tegningen
+      if (o.interactive && nameDlg && nameDlg.id === t.id && nameDlg.key === sl.key)
+        act = `<rect x="${r(cx - W / 2 - 3)}" y="${r(cy - H / 2 - 3)}" width="${r(W + 6)}" height="${r(H + 6)}" rx="${r(4 * u)}" fill="rgba(68,114,196,.18)" stroke="#2f5597" stroke-width="2.5" style="pointer-events:none"/>`;
+      const fill = o.clean ? '#ffffff' : isEnd ? '#dce6f5' : named && o.showNames ? '#e8eef8' : '#e3e5e8';
+      const strokeC = o.clean ? '#1b1e23' : isEnd ? '#2f5597' : '#3a3d42';
+      // Navngiven plads vises som navnet i stedet for stolen (standard; kan slås fra under Visning)
+      const asName = named && o.showNames && settings.nameStyle === 'replace' ? seatText(t, sl, o) : '';
+      if (asName) {
+        s += `<rect data-seat="${sl.key}" x="${r(cx - W / 2)}" y="${r(cy - H / 2)}" width="${r(W)}" height="${r(H)}" fill="transparent"/>`;
+        nameLayer += asName;
+        continue;
+      }
+      s += `<rect data-seat="${sl.key}" x="${r(cx - W / 2)}" y="${r(cy - H / 2)}" width="${r(W)}" height="${r(H)}" rx="${r(2 * u)}" fill="${fill}" stroke="${strokeC}" stroke-width="${r(1.1 * u)}"/>`;
+      // Pladsnummer i stolen (stol og tal oven på hinanden)
+      const nf = Math.min(W, H) * 0.62;
+      if (!o.interactive || nf >= 5 || showNo) {
+        const nfs = o.interactive ? Math.max(showNo ? 7 : 5, nf) : nf;
+        const nc = showNo ? '#2f5597' : o.clean ? '#1b1e23' : '#4a4f57';
+        s += `<text x="${r(cx)}" y="${r(cy)}" dy="0.36em" transform="rotate(${-t.angle} ${r(cx)} ${r(cy)})" text-anchor="middle" font-size="${r(nfs)}" font-weight="${showNo ? 700 : 600}" fill="${nc}" style="pointer-events:none" ${o.clean ? FS : FM}>${sl.no}</text>`;
+      }
+      if (o.showNames && named) nameLayer += nameLabel(t, sl, o);
+    }
+    const stroke = o.clean ? '#1b1e23' : st.warn ? '#d68a1c' : isSel ? '#2f5597' : '#1b1e23';
+    s += `<rect x="${r(-tw / 2)}" y="${r(-th / 2)}" width="${r(tw)}" height="${r(th)}" rx="${r(2 * u)}" fill="${isSel ? '#e8eef8' : '#ffffff'}" stroke="${stroke}" stroke-width="${r((isSel ? 2.2 : 1.5) * u)}"/>`;
+    s += act;
+    const fz = Math.max(8 * u, Math.min(15 * u, sc * 0.24));
+    if (o.clean) s += `<text x="0" y="${r(fz * 0.36)}" transform="rotate(${-t.angle})" text-anchor="middle" fill="#1b1e23" font-size="${r(fz)}" font-weight="700" ${FS}>Bord ${t.id}</text>`;
+    else s += `<text x="0" y="${r(fz * 0.36)}" transform="rotate(${-t.angle})" text-anchor="middle" fill="#1b1e23" font-size="${r(fz)}" font-weight="700" ${FM}>B${t.id}${seatsOf(t) !== 6 && sc / u >= 30 ? `<tspan font-size="${r(fz * 0.7)}" font-weight="600" fill="#646a73"> ·${seatsOf(t)}</tspan>` : ''}</text>`;
+    if (isSel && !settings.locked && selIds.size === 1) {
+      const hd = tw / 2 + (isCoarse() ? 26 : 18);
+      s += `<line x1="${r(tw / 2)}" y1="0" x2="${r(hd)}" y2="0" stroke="#4472c4" stroke-width="1.5" stroke-dasharray="2 2"/>`;
+      s += `<g data-rotate-id="${t.id}"><circle cx="${r(hd)}" cy="0" r="${isCoarse() ? 22 : 13}" fill="transparent"/>`;
+      s += `<circle cx="${r(hd)}" cy="0" r="${isCoarse() ? 9 : 7}" fill="#4472c4" stroke="#fff" stroke-width="2"/><circle cx="${r(hd)}" cy="0" r="2.5" fill="#fff"/></g>`;
+    }
+    s += `</g>`;
+  }
+
+  if (nameLayer) s += `<g style="pointer-events:none">${nameLayer}</g>`;
+  // Håndtag til at ændre dansegulvets størrelse (nederste højre hjørne)
+  if (state.dance && o.interactive && !settings.locked) {
+    const d = state.dance, hx = toX(d.x + d.w), hy = toY(d.y + d.h), hs = isCoarse() ? 11 : 7;
+    s += `<g data-dance-resize="1" style="cursor:nwse-resize"><rect x="${r(hx - hs * 2)}" y="${r(hy - hs * 2)}" width="${hs * 4}" height="${hs * 4}" fill="transparent"/><rect x="${r(hx - hs)}" y="${r(hy - hs)}" width="${hs * 2}" height="${hs * 2}" rx="2" fill="#4472c4" stroke="#fff" stroke-width="2"/></g>`;
+  }
+
+  // Flere valgte: ramme om gruppen
+  if (o.interactive && selIds.size > 1) {
+    const L = selList().map(x => aabb(chairCorners(x)));
+    const gx0 = Math.min(...L.map(b => b.minX)), gx1 = Math.max(...L.map(b => b.maxX)), gy0 = Math.min(...L.map(b => b.minY)), gy1 = Math.max(...L.map(b => b.maxY));
+    s += `<g style="pointer-events:none"><rect x="${r(toX(gx0) - 4)}" y="${r(toY(gy0) - 4)}" width="${r((gx1 - gx0) * sc + 8)}" height="${r((gy1 - gy0) * sc + 8)}" rx="4" fill="none" stroke="#2f5597" stroke-width="1.5" stroke-dasharray="6 4"/>`;
+    s += `<text x="${r(toX(gx0))}" y="${r(toY(gy0) - 9)}" font-size="11" font-weight="700" fill="#2f5597" stroke="#ffffff" stroke-width="3" paint-order="stroke" ${FM}>${selIds.size} borde · ${fmt(gx1 - gx0)} × ${fmt(gy1 - gy0)} m</text></g>`;
+  }
+  // Markeringsfirkant (Shift+træk / Vælg flere)
+  if (o.interactive && boxSel) {
+    const bx = toX(Math.min(boxSel.x0, boxSel.x1)), by = toY(Math.min(boxSel.y0, boxSel.y1));
+    s += `<rect x="${r(bx)}" y="${r(by)}" width="${r(Math.abs(boxSel.x1 - boxSel.x0) * sc)}" height="${r(Math.abs(boxSel.y1 - boxSel.y0) * sc)}" fill="rgba(68,114,196,.10)" stroke="#4472c4" stroke-width="1" stroke-dasharray="4 3" style="pointer-events:none"/>`;
+  }
+  // Afstande for valgt bord (kun ved ét valgt bord)
+  // (skjules når tegningen er for lille til at målene kan læses)
+  const t = o.interactive && selIds.size === 1 && sc >= 22 ? sel() : null;
+  if (t && (o.showDims || tableStatus(t).wall)) {
+    const bk = tableStatus(t).back;
+    if (bk.d !== Infinity && bk.d < 3) {
+      const warnC = bk.d < SIDE_CLEAR - 1e-4, col = warnC ? '#d68a1c' : '#2f5597';
+      const mx = toX((bk.x + bk.ex) / 2), my = toY((bk.y + bk.ey) / 2);
+      s += `<g style="pointer-events:none"><line x1="${r(toX(bk.x))}" y1="${r(toY(bk.y))}" x2="${r(toX(bk.ex))}" y2="${r(toY(bk.ey))}" stroke="${col}" stroke-width="${r(2 * u)}"/>`;
+      s += `<circle cx="${r(toX(bk.x))}" cy="${r(toY(bk.y))}" r="${r(3 * u)}" fill="${col}"/>`;
+      s += `<text x="${r(mx + 7 * u)}" y="${r(my + 4 * u)}" font-size="${r(11 * u)}" font-weight="700" fill="${col}" stroke="#ffffff" stroke-width="3" paint-order="stroke" ${FM}>${fmt(bk.d)} m til væg</text></g>`;
+    }
+  }
+  if (t && o.showDims) {
+    const b = aabb(tableCorners(t)), cy = toY(t.cy), cx = toX(t.cx);
+    s += `<g stroke="#4472c4" stroke-width="1" stroke-dasharray="3 3" fill="#2f5597" font-size="${11 * u}" font-weight="600" ${FM} style="pointer-events:none">`;
+    const lbl = (x, y, txt, anchor) => `<text x="${r(x)}" y="${r(y)}" text-anchor="${anchor}" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-dasharray="none">${txt}</text>`;
+    // Vis kun mål til væg, hvis der ikke står et andet bord i vejen
+    const others = state.tables.filter(o => o.id !== t.id).map(o => aabb(tableCorners(o)));
+    const freeH = (xa, xb, y) => !others.some(o => o.minY <= y && o.maxY >= y && o.maxX >= xa && o.minX <= xb);
+    const freeV = (ya, yb, x) => !others.some(o => o.minX <= x && o.maxX >= x && o.maxY >= ya && o.minY <= yb);
+    if (b.minX > 0.08 && freeH(0, b.minX, t.cy)) s += `<line x1="${r(x0)}" y1="${r(cy)}" x2="${r(toX(b.minX))}" y2="${r(cy)}"/>` + lbl(toX(b.minX / 2), cy - 5, fmt(b.minX) + ' m', 'middle');
+    if (ROOM_W - b.maxX > 0.08 && freeH(b.maxX, ROOM_W, t.cy)) s += `<line x1="${r(toX(b.maxX))}" y1="${r(cy)}" x2="${r(x1)}" y2="${r(cy)}"/>` + lbl(toX((b.maxX + ROOM_W) / 2), cy - 5, fmt(ROOM_W - b.maxX) + ' m', 'middle');
+    if (b.minY > 0.08 && freeV(0, b.minY, t.cx)) s += `<line x1="${r(cx)}" y1="${r(y0)}" x2="${r(cx)}" y2="${r(toY(b.minY))}"/>` + lbl(cx + 6, toY(b.minY / 2) + 4, fmt(b.minY) + ' m', 'start');
+    if (ROOM_H - b.maxY > 0.08 && freeV(b.maxY, ROOM_H, t.cx)) s += `<line x1="${r(cx)}" y1="${r(toY(b.maxY))}" x2="${r(cx)}" y2="${r(y1)}"/>` + lbl(cx + 6, toY((b.maxY + ROOM_H) / 2) + 4, fmt(ROOM_H - b.maxY) + ' m', 'start');
+    s += `</g>`;
+    // Mål fra valgt bord til de nærmeste borde (korteste afstand bordkant–bordkant)
+    const near = state.tables.filter(o => o.id !== t.id).map(o => ({ o, m: tableDistance(t, o) }))
+      .filter(x => x.m.d < 3.2).sort((a, b) => a.m.d - b.m.d).slice(0, 4);
+    for (const { o, m } of near) {
+      const meet = endsMeeting(t, o), bad = !meet && m.d < MIN_TABLE_GAP - 1e-4;
+      const col = bad ? '#d68a1c' : '#2f5597';
+      const ax = toX(m.a.x), ay = toY(m.a.y), bx = toX(m.b.x), by = toY(m.b.y);
+      s += `<g style="pointer-events:none"><line x1="${r(ax)}" y1="${r(ay)}" x2="${r(bx)}" y2="${r(by)}" stroke="${col}" stroke-width="${r(1.6 * u)}"/>`;
+      s += `<circle cx="${r(ax)}" cy="${r(ay)}" r="${r(2.6 * u)}" fill="${col}"/><circle cx="${r(bx)}" cy="${r(by)}" r="${r(2.6 * u)}" fill="${col}"/>`;
+      if (m.d > 0.05) s += `<text x="${r((ax + bx) / 2 + 6 * u)}" y="${r((ay + by) / 2 + 4 * u)}" font-size="${r(11 * u)}" font-weight="700" fill="${col}" stroke="#ffffff" stroke-width="3" paint-order="stroke" ${FM}>${fmt(m.d)} m</text>`;
+      s += `</g>`;
+    }
+  }
+  return s;
+}
+
+// Navn på stolens plads (erstatter stolen): parallelt med bordkanten, centreret på stolen, altid læsbart.
+// Returnerer '' hvis navnet ville blive ulæseligt lille på skærmen (så tegnes stolen i stedet).
+function seatText(t, sl, o) {
+  const { toX, toY, scale: sc } = o;
+  const r = v => Math.round(v * 100) / 100;
+  const lines = splitTwo(seatName(t, sl.key));
+  const maxLen = Math.max(...lines.map(l => l.length), 1);
+  const isEnd = sl.side === 'left' || sl.side === 'right';
+  const availW = isEnd ? TABLE_SHORT + 0.06 : sl.w * 0.94;          // langs bordkanten
+  const availH = 0.48;                                               // ud fra bordkanten (stol + lidt luft)
+  const fh = Math.min(0.17, availW / (maxLen * 0.58), availH / (lines.length * 1.08));
+  let fpx = fh * sc;
+  if (o.interactive && fpx < 5.5) return '';
+  const lh = fpx * 1.08;
+  const a = t.angle * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);
+  // midtpunkt: lidt længere ude end stolens centrum, så to linjer ikke rører bordet
+  const off = Math.max(0, (lines.length * lh / sc - CH_D) / 2);
+  const lx = sl.x + sl.nx * off, ly = sl.y + sl.ny * off;
+  const cxS = toX(t.cx + lx * c - ly * sn), cyS = toY(t.cy + lx * sn + ly * c);
+  let th = t.angle + (isEnd ? 90 : 0);
+  th = ((th + 90) % 180 + 180) % 180 - 90;
+  const tr = th * Math.PI / 180, dn = { x: -Math.sin(tr), y: Math.cos(tr) };
+  const sel = o.interactive && selIds.has(t.id);
+  let out = '';
+  lines.forEach((line, k) => {
+    const d = (k - (lines.length - 1) / 2) * lh, x = cxS + dn.x * d, y = cyS + dn.y * d;
+    out += `<text x="${r(x)}" y="${r(y)}" dy="0.35em" transform="rotate(${r(th)} ${r(x)} ${r(y)})" text-anchor="middle" font-size="${r(fpx)}" font-weight="700" fill="${sel ? '#2f5597' : '#1b1e23'}" stroke="#ffffff" stroke-width="${r(Math.max(0.4, fpx * 0.2))}" stroke-linejoin="round" paint-order="stroke" font-family="Inter, Helvetica, Arial, sans-serif">${esc(line)}</text>`;
+  });
+  return out;
+}
+
+// Navn ved en stol: parallelt med bordkanten, uden for stolen, altid læsbart (aldrig på hovedet)
+function nameLabel(t, sl, o) {
+  const { toX, toY, scale: sc, u } = o;
+  const r = v => Math.round(v * 100) / 100;
+  const lines = splitName(seatName(t, sl.key).trim());
+  const maxLen = Math.max(...lines.map(l => l.length), 1);
+  const isEnd = sl.side === 'left' || sl.side === 'right';
+  // Skriftstørrelse i meter: 0,13 m, men mindre hvis navnet ikke kan være i pladsens bredde
+  let fh = Math.min(0.13, (sl.w * 0.96) / (maxLen * 0.56));
+  let fpx = fh * sc;
+  // På skærmen skjules navne, når de ville blive ulæseligt små – zoom ind for at se dem
+  if (o.interactive) { if (fpx < 5.5) return ''; fpx = Math.max(7, fpx); } else fpx = Math.max(1.5, fpx);
+  const lh = fpx * 1.12;
+  const a = t.angle * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);
+  const toScreen = (lx, ly) => ({ x: toX(t.cx + lx * c - ly * sn), y: toY(t.cy + lx * sn + ly * c) });
+  const base = toScreen(sl.x + sl.nx * (CH_D / 2 + 0.04), sl.y + sl.ny * (CH_D / 2 + 0.04));
+  const nS = { x: sl.nx * c - sl.ny * sn, y: sl.nx * sn + sl.ny * c };
+  let th = t.angle + (isEnd ? 90 : 0);
+  th = ((th + 90) % 180 + 180) % 180 - 90;
+  const tr = th * Math.PI / 180, down = { x: -Math.sin(tr), y: Math.cos(tr) };
+  const outDown = nS.x * down.x + nS.y * down.y >= 0;
+  let out = '';
+  lines.forEach((line, k) => {
+    const idx = outDown ? k : lines.length - 1 - k;
+    const cx = base.x + nS.x * lh * (idx + 0.5), cy = base.y + nS.y * lh * (idx + 0.5);
+    out += `<text x="${r(cx)}" y="${r(cy)}" dy="0.35em" transform="rotate(${r(th)} ${r(cx)} ${r(cy)})" text-anchor="middle" font-size="${r(fpx)}" font-weight="600" fill="#1b1e23" stroke="#ffffff" stroke-width="${r(Math.max(0.4, fpx * 0.22))}" stroke-linejoin="round" paint-order="stroke" font-family="Inter, Helvetica, Arial, sans-serif">${esc(line)}</text>`;
+  });
+  return out;
+}
+
+/* ====================== Skærmvisning ====================== */
+function computeView() {
+  const rc = svgEl.getBoundingClientRect();
+  const w = Math.max(200, rc.width || 800), h = Math.max(200, rc.height || 600);
+  const pad = w < 600 ? 6 : 18;
+  const tap = isCoarse() ? 44 : 36;
+  // Hold bunden fri til zoom-knapper (og hurtigbjælke på mobil)
+  const padB = isNarrow() && h > 480 ? 2 * tap + 34 : pad;
+  const W = SCREEN_WORLD, ww = W.maxX - W.minX, wh = W.maxY - W.minY;
+  const base = Math.min((w - 2 * pad) / ww, (h - pad - padB) / wh);
+  const scale = base * zoom;
+  return { w, h, scale, ox: (w - ww * scale) / 2 - W.minX * scale + panX, oy: pad + (h - pad - padB - wh * scale) / 2 - W.minY * scale + panY };
+}
+function render() {
+  view = computeView();
+  svgEl.setAttribute('viewBox', `0 0 ${view.w} ${view.h}`);
+  svgEl.innerHTML = buildPlan({
+    toX: m => view.ox + m * view.scale, toY: m => view.oy + m * view.scale,
+    scale: view.scale, u: 1, interactive: true, showZones: settings.zones, showDims: settings.dims, showNames: settings.names
+  });
+  $('zoom-label').textContent = `${Math.round(zoom * 100)}%`;
+}
+let rafPending = false;
+function renderSoon() { if (rafPending) return; rafPending = true; requestAnimationFrame(() => { rafPending = false; render(); }); }
+
+function clientToSvg(cx, cy) {
+  const m = svgEl.getScreenCTM();
+  if (!m) { const rc = svgEl.getBoundingClientRect(); return { x: cx - rc.left, y: cy - rc.top }; }
+  const p = svgEl.createSVGPoint(); p.x = cx; p.y = cy;
+  return p.matrixTransform(m.inverse());
+}
+function clientToMeters(cx, cy) { const p = clientToSvg(cx, cy); return { x: (p.x - view.ox) / view.scale, y: (p.y - view.oy) / view.scale }; }
+
+function zoomAt(newZoom, cx, cy) {
+  newZoom = Math.max(0.5, Math.min(5, newZoom));
+  if (cx == null) { const rc = svgEl.getBoundingClientRect(); cx = rc.left + rc.width / 2; cy = rc.top + rc.height / 2; }
+  const m = clientToMeters(cx, cy);
+  zoom = newZoom;
+  const v = computeView(), p = clientToSvg(cx, cy);
+  panX += p.x - (v.ox + m.x * v.scale);
+  panY += p.y - (v.oy + m.y * v.scale);
+  render();
+}
+function fitView() { zoom = 1; panX = 0; panY = 0; render(); }
+
+/* ====================== Pointer: træk, rotér, panorér, knib-zoom ====================== */
+const pointers = new Map();
+let gesture = null;
+
+svgEl.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  if (document.activeElement && document.activeElement !== document.body && document.activeElement.blur) document.activeElement.blur();
+  try { svgEl.setPointerCapture(e.pointerId); } catch (err) {}
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  e.preventDefault();
+
+  if (pointers.size === 2) { startPinch(); return; }
+  if (pointers.size > 2) return;
+
+  const rot = !settings.locked && e.target.closest('[data-rotate-id]');
+  const tg = !settings.locked && !e.target.closest('[data-dance-resize]') && e.target.closest('[data-table-id]');
+  const additive = !settings.locked && (e.ctrlKey || e.metaKey || e.shiftKey || multiMode);
+  if (rot) {
+    gesture = { type: 'rotate', id: +rot.getAttribute('data-rotate-id'), pushed: false };
+  } else if (tg) {
+    const id = +tg.getAttribute('data-table-id'), t = state.tables.find(x => x.id === id);
+    let collapse = false, untoggle = false;
+    const wasOnlySel = selIds.size === 1 && selIds.has(id);
+    if (additive) {
+      // Tilføj straks; et allerede valgt bord fravælges først ved slip uden træk (så gruppen stadig kan trækkes)
+      if (selIds.has(id)) { untoggle = true; selectedId = id; } else toggleSelect(id);
+      updateUI(); render();
+    } else if (!selIds.has(id)) { selectOnly(id); updateUI(); render(); }
+    else { collapse = selIds.size > 1; if (selectedId !== id) { selectedId = id; updateUI(); } }
+    const list = selList(), m = clientToMeters(e.clientX, e.clientY);
+    const seatEl = e.target.closest('[data-seat]');
+    gesture = { type: 'move', seat: seatEl && !additive ? seatEl.getAttribute('data-seat') : null, id, list, starts: list.map(x => ({ x: x.cx, y: x.cy })), lim: groupLimits(list), t0: { x: t.cx, y: t.cy },
+                offX: m.x - t.cx, offY: m.y - t.cy, sx: e.clientX, sy: e.clientY, moved: false, collapse, untoggle };
+  } else if (!settings.locked && state.dance && (e.target.closest('[data-dance-resize]') || e.target.closest('[data-dance]')) && !additive) {
+    const m = clientToMeters(e.clientX, e.clientY), d = state.dance;
+    gesture = { type: e.target.closest('[data-dance-resize]') ? 'dance-resize' : 'dance-move', m0: m, d0: { ...d }, sx: e.clientX, sy: e.clientY, moved: false };
+  } else if (additive) {
+    const m = clientToMeters(e.clientX, e.clientY);
+    gesture = { type: 'box', sx: e.clientX, sy: e.clientY, m0: m, moved: false };
+  } else {
+    gesture = { type: 'pan', sx: e.clientX, sy: e.clientY, px: panX, py: panY, moved: false };
+  }
+});
+
+svgEl.addEventListener('pointermove', e => {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (!gesture) return;
+  e.preventDefault();
+
+  if (gesture.type === 'pinch') {
+    const [a, b] = [...pointers.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    zoom = Math.max(0.5, Math.min(5, gesture.z0 * d / gesture.d0));
+    const v = computeView(), p = clientToSvg(mx, my);
+    panX += p.x - (v.ox + gesture.m.x * v.scale);
+    panY += p.y - (v.oy + gesture.m.y * v.scale);
+    renderSoon();
+    return;
+  }
+  if (gesture.type === 'pan') {
+    const dx = e.clientX - gesture.sx, dy = e.clientY - gesture.sy;
+    if (!gesture.moved && Math.hypot(dx, dy) < 4) return;
+    gesture.moved = true; svgEl.classList.add('panning');
+    panX = gesture.px + dx; panY = gesture.py + dy;
+    renderSoon();
+    return;
+  }
+  if (gesture.type === 'dance-move' || gesture.type === 'dance-resize') {
+    if (!gesture.moved && Math.hypot(e.clientX - gesture.sx, e.clientY - gesture.sy) < 4) return;
+    if (!gesture.moved) { gesture.moved = true; pushHistory(); }
+    const m = clientToMeters(e.clientX, e.clientY), d = state.dance, g0 = gesture.d0;
+    const sn = v => settings.snap ? Math.round(v / 0.1) * 0.1 : v;
+    if (gesture.type === 'dance-move') { d.x = sn(g0.x + m.x - gesture.m0.x); d.y = sn(g0.y + m.y - gesture.m0.y); }
+    else { d.w = sn(Math.min(ROOM_W - g0.x, g0.w + m.x - gesture.m0.x)); d.h = sn(Math.min(ROOM_H - g0.y, g0.h + m.y - gesture.m0.y)); }
+    clampDance(d); syncDanceInputs(); updateUI(); renderSoon();
+    return;
+  }
+  if (gesture.type === 'box') {
+    if (!gesture.moved && Math.hypot(e.clientX - gesture.sx, e.clientY - gesture.sy) < 4) return;
+    gesture.moved = true;
+    const m = clientToMeters(e.clientX, e.clientY);
+    boxSel = { x0: gesture.m0.x, y0: gesture.m0.y, x1: m.x, y1: m.y };
+    renderSoon();
+    return;
+  }
+  const t = state.tables.find(x => x.id === gesture.id);
+  if (!t) return;
+  if (gesture.type === 'move') {
+    if (!gesture.moved && Math.hypot(e.clientX - gesture.sx, e.clientY - gesture.sy) < 4) return;
+    if (!gesture.moved) { gesture.moved = true; pushHistory(); svgEl.classList.add('panning'); }
+    const m = clientToMeters(e.clientX, e.clientY);
+    // Det bord, man holder i, følger gitteret; resten af gruppen flytter samme afstand
+    const tx = maybeSnap(m.x - gesture.offX), ty = maybeSnap(m.y - gesture.offY);
+    const mdx = tx - gesture.t0.x, mdy = ty - gesture.t0.y;
+    moveGroup(gesture.list, gesture.starts, mdx, mdy, gesture.lim);
+    // Bordender klikker sammen (hold Alt for at slå magneten fra)
+    if (!e.altKey) {
+      const es = endSnapOffset(gesture.list, new Set(gesture.list.map(x => x.id)));
+      if (es) moveGroup(gesture.list, gesture.starts, mdx + es.x, mdy + es.y, gesture.lim);
+    }
+  } else if (gesture.type === 'rotate') {
+    const m = clientToMeters(e.clientX, e.clientY);
+    const a = snapToAllowedAngle(Math.atan2(m.y - t.cy, m.x - t.cx) * 180 / Math.PI);
+    if (a === t.angle) return;
+    if (!gesture.pushed) { gesture.pushed = true; pushHistory(); }
+    t.angle = a; clampToRoom(t);
+  }
+  updateUI(); renderSoon();
+});
+
+function endPointer(e) {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.delete(e.pointerId);
+  try { svgEl.releasePointerCapture(e.pointerId); } catch (err) {}
+  if (gesture && gesture.type === 'pinch') { if (pointers.size < 2) gesture = null; return; }
+  if (gesture) {
+    if (gesture.type === 'pan' && !gesture.moved && selIds.size) { clearSelection(); updateUI(); render(); }
+    if ((gesture.type === 'dance-move' || gesture.type === 'dance-resize') && gesture.moved) scheduleHashSave();
+    if ((gesture.type === 'dance-move' || gesture.type === 'dance-resize') && !gesture.moved && selIds.size) { clearSelection(); updateUI(); render(); }
+    if (gesture.type === 'move' && !gesture.moved && gesture.collapse) { selectOnly(gesture.id); updateUI(); render(); }
+    if (gesture.type === 'move' && !gesture.moved && gesture.untoggle) { toggleSelect(gesture.id); updateUI(); render(); }
+    if (gesture.type === 'move' && !gesture.moved && gesture.seat && !multiMode) openNameDlg(gesture.id, gesture.seat);
+    if (gesture.type === 'box') {
+      if (gesture.moved && boxSel) {
+        const x0 = Math.min(boxSel.x0, boxSel.x1), x1 = Math.max(boxSel.x0, boxSel.x1), y0 = Math.min(boxSel.y0, boxSel.y1), y1 = Math.max(boxSel.y0, boxSel.y1);
+        for (const t of state.tables) { const b = aabb(tableCorners(t)); if (b.maxX >= x0 && b.minX <= x1 && b.maxY >= y0 && b.minY <= y1) { selIds.add(t.id); selectedId = t.id; } }
+      }
+      boxSel = null; updateUI(); render();
+    }
+    if (gesture.type === 'move' || gesture.type === 'rotate') scheduleHashSave();
+  }
+  svgEl.classList.remove('panning');
+  gesture = null;
+}
+svgEl.addEventListener('pointerup', endPointer);
+svgEl.addEventListener('pointercancel', endPointer);
+svgEl.addEventListener('lostpointercapture', endPointer);
+
+function startPinch() {
+  const [a, b] = [...pointers.values()];
+  if (gesture && gesture.type === 'move' && gesture.moved) scheduleHashSave();
+  if (boxSel) { boxSel = null; renderSoon(); }
+  svgEl.classList.remove('panning');
+  gesture = { type: 'pinch', d0: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), z0: zoom, m: clientToMeters((a.x + b.x) / 2, (a.y + b.y) / 2) };
+}
+
+svgEl.addEventListener('wheel', e => {
+  e.preventDefault();
+  const k = e.deltaMode === 1 ? 0.05 : 0.0018;
+  zoomAt(zoom * Math.exp(-e.deltaY * k), e.clientX, e.clientY);
+}, { passive: false });
+svgEl.addEventListener('dblclick', e => { if (!e.target.closest('[data-table-id]')) fitView(); });
+// iOS Safari: forhindr sidens egen knib-zoom over tegningen
+['gesturestart', 'gesturechange'].forEach(n => svgEl.addEventListener(n, e => e.preventDefault()));
+
+/* ====================== Fuldskærm ====================== */
+// Åbn bordplanen som selvstændig side i en ny fane (med den aktuelle opstilling)
+function openStandalone() {
+  try {
+    const url = URL.createObjectURL(new Blob([PAGE_SRC], { type: 'text/html' }));
+    const w = window.open(url + '#' + encodeState(), '_blank');
+    if (!w) { toast('Siden kunne ikke åbne en ny fane her. Brug linket til den selvstændige side, eller gør rammen højere i Google Sites.'); return; }
+    setTimeout(() => URL.revokeObjectURL(url), 120000);
+  } catch (e) { toast('Siden kunne ikke åbnes i fuld skærm herfra.'); }
+}
+function setFullscreen(on) {
+  // Indlejret i en ramme (Google Sites m.fl.): browserens fuldskærm er typisk blokeret – åbn i ny fane i stedet
+  if (on && inIframe && !(document.fullscreenEnabled || document.webkitFullscreenEnabled)) { openStandalone(); return; }
+  body.classList.toggle('is-fs', on);
+  const de = document.documentElement;
+  const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+  try {
+    if (on && !fsEl) { const rq = de.requestFullscreen || de.webkitRequestFullscreen; if (rq) { const p = rq.call(de); if (p && p.catch) p.catch(() => {}); } }
+    if (!on && fsEl) { const ex = document.exitFullscreen || document.webkitExitFullscreen; if (ex) { const p = ex.call(document); if (p && p.catch) p.catch(() => {}); } }
+  } catch (err) {}
+  if (on && isNarrow()) body.classList.remove('sheet-open');
+  setTimeout(renderSoon, 60);
+}
+['fullscreenchange', 'webkitfullscreenchange'].forEach(n => document.addEventListener(n, () => {
+  if (!(document.fullscreenElement || document.webkitFullscreenElement) && body.classList.contains('is-fs')) { body.classList.remove('is-fs'); renderSoon(); }
+}));
+
+/* ====================== Udskrift / PDF ====================== */
+// Udskriften er en ren bordplan uden mål: planen fylder papiret
+const LOGO_SRC = document.getElementById('logo-img').src, LOGO_RATIO = 720 / 208;
+const CLEAN_WORLD = { minX: -0.95, maxX: ROOM_W + 0.35, minY: -(STAGE_DEPTH + 0.08), maxY: ROOM_H + 0.42 };
+function printLayout() {
+  const p = PAPERS[settings.paper] || PAPERS.A4;
+  const W = CLEAN_WORLD, ww = W.maxX - W.minX, wh = W.maxY - W.minY;
+  const tries = settings.orient === 'portrait' || settings.orient === 'landscape' ? [settings.orient] : ['portrait', 'landscape'];
+  let best = null;
+  for (const o of tries) {
+    const pageW = o === 'portrait' ? p.w : p.h, pageH = o === 'portrait' ? p.h : p.w;
+    // lidt luft (3 mm), så afrunding i browseren aldrig skubber tegningen over på en side 2
+    const aw = pageW - 2 * PRINT_MARGIN, ah = pageH - 2 * PRINT_MARGIN - 3;
+    // overskrift og logo følger papirets størrelse (A4 = 1)
+    const hk = Math.max(0.75, Math.min(3.5, Math.sqrt(aw * ah / (190 * 274))));
+    const head = (SHEET_HEAD + 4) * hk, foot = SHEET_FOOT * hk;
+    const fit = Math.min(aw / ww, (ah - head - foot) / wh);   // mm pr. meter, der kan være
+    const S = PRINT_SCALES.find(S => 1000 / S <= fit + 1e-9) || PRINT_SCALES.at(-1);
+    const sc = 1000 / S;
+    if (!best || sc > best.sc + 1e-9) best = { orient: o, S, sc, pw: ww * sc, ph: wh * sc, aw, ah, pageW, pageH, hk, head, foot, fill: Math.round(sc / fit * 100) };
+  }
+  best.paper = settings.paper;
+  best.cssSize = `${best.pageW}mm ${best.pageH}mm`;   // mm virker for alle formater (A2/A1 har ingen CSS-navne)
+  return best;
+}
+function updateScaleInfo() {
+  const named = allNames().length, L = printLayout();
+  $('scale-info').textContent = `Udskrives i målestok 1:${L.S} på ${L.paper} ${L.orient === 'portrait' ? 'stående' : 'liggende'}. ` +
+    `Målfast, når der udskrives i 100 % / "faktisk størrelse" (ikke "tilpas til side").` + (named ? ` ${named} navne er udfyldt.` : '');
+}
+function allNames() {
+  const out = [];
+  for (const t of state.tables) for (const sl of seatSlots(t)) { const n = seatName(t, sl.key).trim(); if (n) out.push({ name: n, table: t.id, no: sl.no }); }
+  return out.sort((a, b) => a.name.localeCompare(b.name, 'da'));
+}
+function buildNameList() {
+  const list = allNames();
+  if (!settings.namelist || !list.length) return '';
+  return `<div class="namelist"><h2>${esc(state.title || 'Bordplan')} – hvor sidder jeg?</h2><ol>` +
+    list.map(x => `<li><span>${esc(x.name)}</span><span>Bord ${x.table}</span></li>`).join('') + `</ol></div>`;
+}
+function formatDate(iso) {
+  if (!iso) return '';
+  const [y, m, d] = iso.split('-').map(Number);
+  if (!y || !m || !d) return '';
+  try { return new Date(y, m - 1, d).toLocaleDateString('da-DK', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }
+  catch (e) { return `${d}.${m}.${y}`; }
+}
+function buildSheetSVG(pxW) {
+  const L = printLayout(), { sc, pw, ph } = L;
+  // Arket fylder hele papirets skrivbare område; tegningen centreres i det, i målfast målestok
+  const W = L.aw, H = L.ah;
+  const hk = L.hk, areaY = L.head, areaH = H - areaY - L.foot;
+  const u = 0.27, offX = (W - pw) / 2, offY = areaY + Math.max(0, (areaH - ph) / 2), CW = CLEAN_WORLD;
+  const toX = m => offX + (m - CW.minX) * sc, toY = m => offY + (m - CW.minY) * sc;
+  const F = 'font-family="Inter, Helvetica, Arial, sans-serif"';
+  const title = esc((state.title || 'Bordplan').slice(0, 60));
+  const date = esc(formatDate(state.date));
+  let s = `<rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>`;
+  // Diskret målestok nederst til højre – tegningen er målfast ved 100 % udskrift
+  s += `<text x="${W}" y="${H - 1}" text-anchor="end" font-size="${(2.6 * hk).toFixed(2)}" fill="#9aa0a8" ${F}>Målestok 1:${L.S} · ${esc(L.paper)}</text>`;
+  s += `<g transform="scale(${hk.toFixed(4)})">`;
+  // Logo øverst til venstre (bevarer billedets proportioner)
+  const LOGO_H = 12, LOGO_W = settings.logo ? LOGO_H * LOGO_RATIO : 0, Wh = W / hk;   // header tegnes i A4-mål og skaleres med hk
+  if (settings.logo) s += `<image x="0" y="1" width="${LOGO_W.toFixed(2)}" height="${LOGO_H}" href="${LOGO_SRC}" xlink:href="${LOGO_SRC}" preserveAspectRatio="xMinYMid meet"/>`;
+  s += `<text x="${Wh / 2}" y="${date ? 9.5 : 11}" text-anchor="middle" font-size="${Math.min(9, (Wh - 2 * (LOGO_W + 3)) / (Math.max(1, (state.title || 'Bordplan').length) * 0.56)).toFixed(2)}" font-weight="700" fill="#1b1e23" ${F}>${title}</text>`;
+  if (date) s += `<text x="${Wh / 2}" y="15.5" text-anchor="middle" font-size="3.6" fill="#4a4f57" ${F}>${date.charAt(0).toUpperCase() + date.slice(1)}</text>`;
+  s += `</g>`;
+  s += buildPlan({ toX, toY, scale: sc, u, interactive: false, clean: true, showZones: false, showDims: false, showNames: true });
+  const m = pxW ? 6 : 0, VW = W + 2 * m, VH = H + 2 * m;
+  const size = pxW ? `width="${pxW}" height="${Math.round(pxW * VH / VW)}"` : `width="${VW.toFixed(1)}mm" height="${VH.toFixed(1)}mm"`;
+  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" ${size} viewBox="${-m} ${-m} ${VW.toFixed(2)} ${VH.toFixed(2)}"><rect x="${-m}" y="${-m}" width="${VW}" height="${VH}" fill="#fff"/>${s}</svg>`, W: VW, H: VH };
+}
+function preparePrint() {
+  $('page-style').textContent = `@page { size: ${printLayout().cssSize}; margin: ${PRINT_MARGIN}mm; }`;
+  $('print-sheet').innerHTML = buildSheetSVG().svg + buildNameList();
+}
+window.addEventListener('beforeprint', preparePrint);
+if (window.matchMedia) {
+  const mpl = window.matchMedia('print');
+  const h = ev => { if (ev.matches) preparePrint(); };
+  if (mpl.addEventListener) mpl.addEventListener('change', h); else if (mpl.addListener) mpl.addListener(h);
+}
+function doPrint() {
+  preparePrint();
+  if (inIframe || typeof window.print !== 'function') { openSheetWindow(true); return; }
+  try { window.print(); } catch (e) { openSheetWindow(true); }
+}
+function openSheetWindow(fromPrint) {
+  const { svg } = buildSheetSVG();
+  const nameList = buildNameList();
+  const title = esc(state.title || 'Bordplan');
+  const html = `<!DOCTYPE html><html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${title}</title><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>@page{size:${printLayout().cssSize};margin:${PRINT_MARGIN}mm}body{margin:0;font-family:Inter,Arial,sans-serif;background:#e9ebee}
+.bar{position:sticky;top:0;display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;padding:10px;background:#1b1e23;color:#cfd4da;font-size:13px}
+.bar button{font:600 15px Inter,Arial,sans-serif;padding:11px 18px;border-radius:8px;border:0;background:#4472c4;color:#fff;cursor:pointer}
+.wrap{display:flex;justify-content:center;padding:16px}.wrap svg{max-width:100%;height:auto;background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.15)}
+.namelist{max-width:190mm;margin:0 auto 24px;background:#fff;padding:12mm;box-shadow:0 2px 14px rgba(0,0,0,.15);color:#1b1e23}
+.namelist h2{font-size:16pt;margin:0 0 4mm}.namelist ol{list-style:none;margin:0;padding:0;columns:3;column-gap:8mm;font-size:10pt;line-height:1.55}
+.namelist li{break-inside:avoid;display:flex;justify-content:space-between;gap:3mm;border-bottom:.2mm dotted #c8ccd2}.namelist li span:last-child{color:#4a4f57;white-space:nowrap}
+@media (max-width:600px){.namelist ol{columns:1}}
+@media print{.bar{display:none}body{background:#fff}.wrap{padding:0}.wrap svg{box-shadow:none}.namelist{box-shadow:none;padding:0;break-before:page;page-break-before:always;max-width:none}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head>
+<body><div class="bar"><button onclick="window.print()">Udskriv / Gem som PDF</button><span>Vælg "Gem som PDF" som printer for at få en PDF.</span></div><div class="wrap">${svg}</div>${nameList}</body></html>`;
+  const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+  const w = window.open(url, '_blank');
+  if (!w) toast(fromPrint ? 'Udskrift kunne ikke åbnes her. Tillad pop-up-vinduer, eller brug "Gem som billede".' : 'Pop-up blev blokeret – tillad pop-up-vinduer for denne side.');
+  setTimeout(() => URL.revokeObjectURL(url), 120000);
+}
+async function exportPNG() {
+  try {
+    const probe = buildSheetSVG();
+    const pxPerMm = Math.min(12, Math.sqrt(14e6 / (probe.W * probe.H)));
+    const pxW = Math.round(probe.W * pxPerMm);
+    const out = buildSheetSVG(pxW), svg = out.svg, pxH = Math.round(pxW * out.H / out.W);
+    const img = new Image();
+    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+    const cv = document.createElement('canvas'); cv.width = pxW; cv.height = pxH;
+    const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, pxW, pxH); ctx.drawImage(img, 0, 0, pxW, pxH);
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+    if (!blob) throw new Error('toBlob');
+    const slug = (state.title || 'bordplan').toLowerCase().replace(/[æ]/g, 'ae').replace(/[ø]/g, 'oe').replace(/[å]/g, 'aa').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'bordopstilling';
+    const name = `${slug}.png`;
+    if (isCoarse() && window.File && navigator.canShare) {
+      const file = new File([blob], name, { type: 'image/png' });
+      if (navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: state.title || 'Bordopstilling' }); return; }
+        catch (e) { if (e && e.name === 'AbortError') return; }
+      }
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    toast('Billedet er gemt.');
+  } catch (e) { toast('Billedet kunne ikke laves i denne browser.'); }
+}
+
+/* ====================== Link-deling (opstilling i URL) ====================== */
+function encodeState() {
+  const p = new URLSearchParams();
+  p.set('g', state.guests);
+  if (state.title) p.set('n', state.title);
+  if (state.date) p.set('d', state.date);
+  if (settings.paper !== 'A4') p.set('p', settings.paper);
+  if (settings.orient !== 'auto') p.set('or', settings.orient);
+  if (!settings.logo) p.set('lg', '0');
+  if ((state.perTable || 6) !== 6) p.set('pt', state.perTable);
+  if (state.oneSide) p.set('os', '1');
+  if ((state.layout || 'open-h') !== 'open-h') p.set('ly', state.layout);
+  if (state.dance) p.set('df', [state.dance.x, state.dance.y, state.dance.w, state.dance.h].map(v => Math.round(v * 100)).join('.'));
+  const nm = state.tables.map(t => SEAT_ORDER.map(k => seatName(t, k)).join('~').replace(/~+$/, '')).join('^').replace(/\^+$/, '');
+  if (nm) p.set('nm', nm);
+  p.set('b', state.tables.map(t => [Math.round(t.cx * 100), Math.round(t.cy * 100), t.angle, (t.oneSide ? 110 : 10) + seatsOf(t)].join('.')).join('_'));
+  return p.toString();
+}
+function loadFromHash() {
+  const h = location.hash.replace(/^#/, '');
+  if (!h || h.indexOf('b=') === -1) return false;
+  try {
+    const p = new URLSearchParams(h);
+    const tables = []; let id = 1;
+    for (const part of (p.get('b') || '').split('_')) {
+      if (!part) continue;
+      const [x, y, a, f] = part.split('.').map(Number);
+      if ([x, y].some(isNaN)) continue;
+      // f ≥ 10: personer pr. bord (+10); f ≥ 110: kun én side (+110). Ældre links: bit 1/2 = endestol venstre/højre
+      const one = f >= 110;
+      const seats = one ? f - 110 : f >= 10 ? f - 10 : 6 + ((f & 1) ? 1 : 0) + ((f & 2) ? 1 : 0);
+      const t = setSeats({ id: id++, cx: x / 100, cy: y / 100, angle: snapToAllowedAngle(a || 0), ...(one ? { oneSide: true } : {}) }, seats);
+      clampToRoom(t); tables.push(t);
+    }
+    state.tables = tables; state.nextId = id;
+    state.guests = Math.max(0, Math.min(MAX_GUESTS, parseInt(p.get('g'), 10) || totalSeats()));
+    state.title = (p.get('n') || '').slice(0, 70);
+    state.date = /^\d{4}-\d{2}-\d{2}$/.test(p.get('d') || '') ? p.get('d') : '';
+    if (PAPERS[p.get('p')]) settings.paper = p.get('p');
+    if (['portrait', 'landscape'].includes(p.get('or'))) settings.orient = p.get('or');
+    settings.logo = p.get('lg') !== '0';
+    const nm = p.get('nm');
+    if (nm) nm.split('^').forEach((row, i) => { const t = tables[i]; if (!t || !row) return; t.names = {}; row.split('~').forEach((v, j) => { if (v && SEAT_ORDER[j]) t.names[SEAT_ORDER[j]] = v.slice(0, 40); }); });
+    const pt = parseInt(p.get('pt'), 10); if (pt >= 4 && pt <= 8) state.perTable = pt;
+    state.oneSide = p.get('os') === '1';
+    if (LAYOUT_NAMES[p.get('ly')]) state.layout = p.get('ly');
+    const df = (p.get('df') || '').split('.').map(Number);
+    state.dance = df.length === 4 && df.every(v => isFinite(v)) ? { x: df[0] / 100, y: df[1] / 100, w: df[2] / 100, h: df[3] / 100 } : null;
+    if (state.dance) clampDance(state.dance);
+    return true;
+  } catch (e) { return false; }
+}
+let hashTimer = null;
+function scheduleHashSave() { clearTimeout(hashTimer); hashTimer = setTimeout(saveHash, 400); }
+function saveHash() { try { history.replaceState(null, '', '#' + encodeState()); } catch (e) {} }
+/* ====================== Gem / åbn opsætning (fil) ====================== */
+const slugify = v => (v || 'bordplan').toLowerCase().replace(/æ/g, 'ae').replace(/ø/g, 'oe').replace(/å/g, 'aa').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'bordplan';
+async function exportSetup() {
+  const data = {
+    app: 'bordplan-forsamlingshus', version: 1, saved: new Date().toISOString(),
+    state: { title: state.title, date: state.date, guests: state.guests, perTable: state.perTable || 6, oneSide: !!state.oneSide, layout: state.layout || 'open-h', dance: state.dance, nextId: state.nextId,
+             tables: state.tables.map(t => ({ id: t.id, cx: n2(t.cx), cy: n2(t.cy), angle: t.angle, seats: seatsOf(t), ...(t.oneSide ? { oneSide: true } : {}), ...(t.seatsTwo ? { seatsTwo: t.seatsTwo } : {}), ...(t.seatsPref ? { seatsPref: t.seatsPref } : {}), names: t.names || {} })) },
+    settings: { paper: settings.paper, orient: settings.orient, nameStyle: settings.nameStyle, namelist: settings.namelist, logo: settings.logo, names: settings.names,
+                zones: settings.zones, dims: settings.dims, snap: settings.snap }
+  };
+  const d = new Date(), stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const name = `${slugify(state.title)}-${state.date || stamp}.json`;
+  const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
+  if (isCoarse() && window.File && navigator.canShare) {
+    const file = new File([blob], name, { type: 'application/json' });
+    if (navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: state.title || 'Bordplan' }); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  toast(`Opsætningen er gemt som "${name}".`);
+}
+function applySetup(data) {
+  if (!data || typeof data !== 'object' || !data.state || !Array.isArray(data.state.tables)) throw new Error('format');
+  const S = data.state, num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
+  const used = new Set(), tables = [];
+  for (const raw of S.tables.slice(0, 60)) {
+    if (!raw || typeof raw !== 'object') continue;
+    let id = Math.round(num(raw.id, 0)); if (id < 1 || used.has(id)) id = 0;
+    const t = setSeats({ id, cx: num(raw.cx, ROOM_W / 2), cy: num(raw.cy, ROOM_H / 2), angle: snapToAllowedAngle(num(raw.angle, 0)), ...(raw.oneSide === true ? { oneSide: true } : {}) }, num(raw.seats, 6));
+    t.names = {};
+    const s2 = Math.round(num(raw.seatsTwo, 0)); if (t.oneSide && s2 >= 1 && s2 <= 8) t.seatsTwo = s2;
+    const sp = Math.round(num(raw.seatsPref, 0)); if (sp >= 7 && sp <= 8) t.seatsPref = sp;
+    if (raw.names && typeof raw.names === 'object') for (const k of SEAT_ORDER) if (typeof raw.names[k] === 'string' && raw.names[k].trim()) t.names[k] = raw.names[k].replace(/[~^]/g, '').slice(0, 40);
+    clampToRoom(t); if (t.id) used.add(t.id); tables.push(t);
+  }
+  let next = Math.max(0, ...used) + 1;
+  tables.forEach(t => { if (!t.id) t.id = next++; });
+  pushHistory();
+  state.tables = tables;
+  state.nextId = Math.max(next, Math.round(num(S.nextId, 0)));
+  state.title = typeof S.title === 'string' ? S.title.slice(0, 60) : '';
+  state.date = /^\d{4}-\d{2}-\d{2}$/.test(S.date || '') ? S.date : '';
+  state.guests = Math.max(0, Math.min(MAX_GUESTS, Math.round(num(S.guests, totalSeats()))));
+  const pt = Math.round(num(S.perTable, 6)); state.perTable = pt >= 4 && pt <= 8 ? pt : 6;
+  state.oneSide = S.oneSide === true;
+  state.layout = LAYOUT_NAMES[S.layout] ? S.layout : 'open-h';
+  const D = S.dance;
+  state.dance = D && typeof D === 'object' ? { x: num(D.x, 0), y: num(D.y, 0), w: num(D.w, 5), h: num(D.h, 3) } : null;
+  if (state.dance) clampDance(state.dance);
+  const st = data.settings || {};
+  if (PAPERS[st.paper]) settings.paper = st.paper;
+  settings.orient = ['portrait', 'landscape'].includes(st.orient) ? st.orient : 'auto';
+  if (st.nameStyle === 'replace' || st.nameStyle === 'beside') settings.nameStyle = st.nameStyle;
+  for (const k of ['namelist', 'logo', 'names', 'zones', 'dims', 'snap']) if (typeof st[k] === 'boolean') settings[k] = st[k];
+  clearSelection(); namesKey = '';
+  syncInputs();
+  fitView();
+  commit();
+  toast(`Opsætningen er åbnet: ${tables.length} borde, ${allNames().length} navne.${state.title ? ' – ' + state.title : ''}`);
+}
+function importFile(file) {
+  if (!file) return;
+  if (file.size > 2e6) { toast('Filen er for stor til at være en gemt opsætning.'); return; }
+  const rd = new FileReader();
+  rd.onload = () => { try { applySetup(JSON.parse(String(rd.result))); } catch (e) { toast('Filen kunne ikke læses. Vælg en fil, der er gemt med "Gem opsætning".'); } };
+  rd.onerror = () => toast('Filen kunne ikke læses.');
+  rd.readAsText(file);
+}
+function syncInputs() {
+  $('guest-input').value = state.guests || 60;
+  $('ev-title').value = state.title;
+  $('ev-date').value = state.date;
+  $('paper').value = settings.paper;
+  $('orient').value = settings.orient || 'auto';
+  $('per-table').value = state.perTable || 6;
+  syncDanceInputs();
+  $('tg-namestyle').checked = settings.nameStyle === 'replace';
+  $('tg-namelist').checked = settings.namelist;
+  $('tg-logo').checked = settings.logo;
+  $('tg-names').checked = settings.names;
+  $('tg-zones').checked = settings.zones;
+  $('tg-dims').checked = settings.dims;
+  $('tg-snap').checked = settings.snap;
+}
+$('import-file').addEventListener('change', e => { importFile(e.target.files && e.target.files[0]); e.target.value = ''; });
+// Træk en gemt fil ind på siden
+let dragDepth = 0;
+window.addEventListener('dragenter', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); dragDepth++; body.classList.add('dropping'); } });
+window.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; body.classList.remove('dropping'); } });
+window.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+window.addEventListener('drop', e => {
+  if (!e.dataTransfer || !e.dataTransfer.files.length) return;
+  e.preventDefault(); dragDepth = 0; body.classList.remove('dropping');
+  importFile(e.dataTransfer.files[0]);
+});
+
+async function shareLink() {
+  saveHash();
+  const url = location.href;
+  if (isCoarse() && navigator.share) {
+    try { await navigator.share({ title: state.title || 'Bordopstilling', url }); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  const note = location.protocol === 'file:' ? ' (Bemærk: siden er åbnet som lokal fil, så linket virker kun på denne computer.)' : '';
+  try { await navigator.clipboard.writeText(url); toast('Link kopieret – det indeholder hele opstillingen.' + note); }
+  catch (e) { window.prompt('Kopiér linket:', url); }
+}
+
+/* ====================== Navnedialog (klik på en plads) ====================== */
+let nameDlg = null;   // { id: bord, key: plads }
+const dlgTable = () => nameDlg && state.tables.find(x => x.id === nameDlg.id);
+function focusDlgInput() { setTimeout(() => { const i = $('nd-input'); i.focus({ preventScroll: true }); i.select(); }, 30); }
+function openNameDlg(id, key) {
+  const t = state.tables.find(x => x.id === id);
+  if (!t || settings.locked) return;
+  const slots = seatSlots(t); if (!slots.length) return;
+  nameDlg = { id, key: slots.some(s => s.key === key) ? key : slots[0].key };
+  if (selIds.size !== 1 || !selIds.has(id)) selectOnly(id);
+  if (isNarrow()) toggleSheet(false);
+  $('name-dlg').classList.remove('hidden');
+  fillNameDlg(); updateUI(); render(); focusDlgInput();
+}
+function fillNameDlg() {
+  const t = dlgTable(); if (!t) { closeNameDlg(); return; }
+  const slots = seatSlots(t), sl = slots.find(s => s.key === nameDlg.key) || slots[0];
+  nameDlg.key = sl.key;
+  const isEnd = sl.side === 'left' || sl.side === 'right';
+  $('nd-title').textContent = `Bord ${t.id} · Plads ${sl.no} af ${slots.length}${isEnd ? ' (ende)' : ''}`;
+  $('nd-input').value = seatName(t, sl.key);
+  $('nd-input').placeholder = `Navn på plads ${sl.no}`;
+  $('nd-seats').innerHTML = slots.map(s => `<button type="button" data-action="nd-go" data-key="${s.key}" class="${s.key === sl.key ? 'cur' : seatName(t, s.key).trim() ? 'filled' : ''}" title="${esc(seatName(t, s.key) || 'Plads ' + s.no)}">${s.no}</button>`).join('');
+}
+function closeNameDlg() {
+  if (!nameDlg) return;
+  nameDlg = null; $('name-dlg').classList.add('hidden');
+  updateUI(); render();
+}
+function stepNameDlg(d) {
+  const t = dlgTable(); if (!t) return;
+  const slots = seatSlots(t), i = Math.max(0, slots.findIndex(s => s.key === nameDlg.key));
+  nameDlg.key = slots[(i + d + slots.length) % slots.length].key;
+  fillNameDlg(); render(); focusDlgInput();
+}
+function setDlgName(v) {
+  const t = dlgTable(); if (!t || settings.locked) return;
+  const k = nameDlg.key;
+  pushHistory('name-' + t.id + k);
+  t.names = t.names || {};
+  v = String(v).replace(/[~^]/g, '');
+  if (v.trim()) t.names[k] = v; else delete t.names[k];
+  const side = document.querySelector(`#names-list input[data-seat="${k}"]`); if (side) side.value = v;
+  const chip = document.querySelector(`#nd-seats [data-key="${k}"]`); if (chip) chip.title = v || chip.textContent;
+  renderSoon(); scheduleHashSave(); updateScaleInfo();
+}
+$('nd-input').addEventListener('input', e => setDlgName(e.target.value));
+$('nd-input').addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  const t = dlgTable(); if (!t) return;
+  const slots = seatSlots(t);
+  if (slots.findIndex(s => s.key === nameDlg.key) >= slots.length - 1) closeNameDlg(); else stepNameDlg(1);
+});
+// Klik uden for dialogen lukker den
+$('name-dlg').addEventListener('pointerdown', e => { if (e.target === $('name-dlg')) closeNameDlg(); });
+
+/* ====================== Diverse ====================== */
+let toastTimer = null;
+function toast(msg) { const el = $('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 3800); }
+function toggleSheet(force) {
+  const on = force != null ? force : !body.classList.contains('sheet-open');
+  body.classList.toggle('sheet-open', on);
+  $('sheet-handle').setAttribute('aria-expanded', on);
+  $('sh-label').textContent = on ? 'Skjul' : 'Indstillinger';
+}
+
+const actions = {
+  export: exportSetup, import: () => $('import-file').click(),
+  undo, redo, share: shareLink, print: doPrint, sheetwin: () => openSheetWindow(false), png: exportPNG,
+  fullscreen: () => setFullscreen(!body.classList.contains('is-fs')),
+  sheet: () => toggleSheet(),
+  generate: () => generateFromGuests(parseInt($('guest-input').value, 10)),
+  layout: b => setLayout(b.dataset.layout),
+  'dance-pos': b => { if (!state.dance) return; pushHistory(); const nd = danceDefault(b.dataset.pos, state.dance.w, state.dance.h); Object.assign(state.dance, nd); clampDance(state.dance); syncDanceInputs(); commit(); },
+  'dance-clear': () => { if (!state.dance) return; generateFromGuests(parseInt($('guest-input').value, 10) || state.guests || 60); const left = state.tables.filter(onDance).length; const warnN = state.tables.filter(t => tableStatus(t).warn).length;
+    toast(left ? `${left} bord(e) kunne ikke placeres uden for dansegulvet.` : warnN ? `Bordene står uden om dansegulvet, men der er ikke plads til alle med de krævede afstande (${warnN} orange). Prøv en tæt opstilling eller et mindre dansegulv.` : 'Bordene står nu uden om dansegulvet.'); },
+  add: b => addTable(+b.dataset.angle),
+  angle: b => setAngle(+b.dataset.angle),
+  seats: b => setSeatsSel(+b.dataset.n),
+  names: () => { const t = sel(); if (!t) return; const empty = seatSlots(t).find(sl => !seatName(t, sl.key)); openNameDlg(t.id, empty ? empty.key : seatSlots(t)[0].key); },
+  'nd-close': () => closeNameDlg(),
+  'nd-prev': () => stepNameDlg(-1),
+  'nd-next': () => stepNameDlg(1),
+  'nd-go': b => { if (!nameDlg) return; nameDlg.key = b.dataset.key; fillNameDlg(); render(); focusDlgInput(); },
+  'nd-clear': () => { setDlgName(''); $('nd-input').value = ''; focusDlgInput(); },
+  'clear-names': clearNames,
+  'seats-step': b => stepSeats(+b.dataset.d),
+  oneside: () => toggleOneSideSel(),
+  standalone: openStandalone,
+  'hide-banner': () => { $('embed-banner').classList.add('hidden'); bannerClosed = true; },
+  rotate: rotateStep, flip: flipSel, duplicate: duplicateSel, delete: deleteSel, reset: resetRoom,
+  deselect: () => { clearSelection(); updateUI(); render(); },
+  multi: () => setMultiMode(!multiMode),
+  'select-all': selectAll,
+  'zoom-in': () => zoomAt(zoom * 1.2), 'zoom-out': () => zoomAt(zoom / 1.2), fit: fitView
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-action]');
+  if (!b || b.disabled) return;
+  const fn = actions[b.dataset.action];
+  if (fn) { e.preventDefault(); fn(b); }
+});
+
+// Antal gæster opdaterer optælling og kapacitet med det samme (uden at flytte bordene)
+$('guest-input').addEventListener('input', () => {
+  const raw = parseInt($('guest-input').value, 10);
+  if (!isNaN(raw) && raw >= 0) { state.guests = Math.min(MAX_GUESTS, raw); updateUI(); scheduleHashSave(); } else previewGuests();
+});
+$('names-list').addEventListener('input', e => {
+  const inp = e.target.closest('input[data-seat]'), t = sel(); if (!inp || !t || settings.locked) return;
+  pushHistory('name-' + t.id + inp.dataset.seat);
+  t.names = t.names || {};
+  const v = inp.value.replace(/[~^]/g, '');
+  if (v.trim()) t.names[inp.dataset.seat] = v; else delete t.names[inp.dataset.seat];
+  renderSoon(); scheduleHashSave(); updateScaleInfo();
+});
+$('names-list').addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  const all = [...document.querySelectorAll('#names-list input')], i = all.indexOf(e.target);
+  if (all[i + 1]) all[i + 1].focus(); else e.target.blur();
+});
+$('tg-names').addEventListener('change', e => { settings.names = e.target.checked; render(); });
+$('tg-namestyle').addEventListener('change', e => { settings.nameStyle = e.target.checked ? 'replace' : 'beside'; render(); });
+$('tg-namelist').addEventListener('change', e => { settings.namelist = e.target.checked; });
+$('tg-logo').addEventListener('change', e => { settings.logo = e.target.checked; scheduleHashSave(); });
+function syncDanceInputs() {
+  const on = !!state.dance;
+  $('tg-dance').checked = on;
+  $('dance-controls').classList.toggle('hidden', !on);
+  $('dance-controls').style.display = on ? 'flex' : '';
+  if (on) {
+    if (document.activeElement !== $('dance-w')) $('dance-w').value = state.dance.w.toFixed(1);
+    if (document.activeElement !== $('dance-h')) $('dance-h').value = state.dance.h.toFixed(1);
+  }
+}
+$('tg-dance').addEventListener('change', e => {
+  pushHistory();
+  state.dance = e.target.checked ? danceDefault('front') : null;
+  syncDanceInputs(); commit();
+  if (state.dance && state.tables.some(onDance)) toast('Nogle borde står på dansegulvet. Tryk "Stil bordene uden om dansegulvet" eller flyt dem.');
+});
+['dance-w', 'dance-h'].forEach(id => $(id).addEventListener('change', () => {
+  if (!state.dance) return;
+  const w = parseFloat(String($('dance-w').value).replace(',', '.')), h = parseFloat(String($('dance-h').value).replace(',', '.'));
+  pushHistory();
+  if (isFinite(w)) { const cx = state.dance.x + state.dance.w / 2; state.dance.w = w; state.dance.x = cx - w / 2; }
+  if (isFinite(h)) state.dance.h = h;
+  clampDance(state.dance); syncDanceInputs(); commit();
+}));
+$('tg-oneside').addEventListener('change', e => { state.oneSide = e.target.checked; previewGuests(); scheduleHashSave(); });
+$('tg-oneside-t').addEventListener('change', () => { toggleOneSideSel(); });
+$('per-table').addEventListener('change', e => { state.perTable = +e.target.value; previewGuests(); scheduleHashSave(); });
+$('guest-input').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); actions.generate(); e.target.blur(); } });
+$('tg-snap').addEventListener('change', e => { settings.snap = e.target.checked; });
+$('tg-zones').addEventListener('change', e => { settings.zones = e.target.checked; render(); });
+$('tg-dims').addEventListener('change', e => { settings.dims = e.target.checked; render(); });
+$('tg-lock').addEventListener('change', e => { settings.locked = e.target.checked; if (settings.locked) { clearSelection(); setMultiMode(false); } updateUI(); render(); });
+$('ev-title').addEventListener('input', e => { state.title = e.target.value; scheduleHashSave(); });
+$('ev-date').addEventListener('change', e => { state.date = e.target.value; scheduleHashSave(); });
+$('paper').addEventListener('change', e => { settings.paper = e.target.value; updateScaleInfo(); scheduleHashSave(); });
+$('orient').addEventListener('change', e => { settings.orient = e.target.value; updateScaleInfo(); scheduleHashSave(); });
+
+window.addEventListener('keydown', e => {
+  if (nameDlg) { if (e.key === 'Escape') { e.preventDefault(); closeNameDlg(); } return; }
+  const tag = (document.activeElement && document.activeElement.tagName) || '';
+  if (/INPUT|SELECT|TEXTAREA/.test(tag)) return;
+  const k = e.key, mod = e.ctrlKey || e.metaKey;
+  if (mod && (k === 'z' || k === 'Z')) { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+  if (mod && (k === 'y' || k === 'Y')) { e.preventDefault(); redo(); return; }
+  if (mod && (k === 'd' || k === 'D')) { e.preventDefault(); duplicateSel(); return; }
+  if (mod && (k === 'a' || k === 'A')) { e.preventDefault(); selectAll(); return; }
+  if (mod && (k === 'p' || k === 'P')) { e.preventDefault(); doPrint(); return; }
+  if (mod && (k === 's' || k === 'S')) { e.preventDefault(); exportSetup(); return; }
+  if (mod && (k === 'o' || k === 'O')) { e.preventDefault(); $('import-file').click(); return; }
+  if (mod || e.altKey) return;
+  if (k === 'Escape') { if (body.classList.contains('is-fs')) setFullscreen(false); else if (multiMode) setMultiMode(false); else if (selIds.size) actions.deselect(); return; }
+  if (k === 'f' || k === 'F') { e.preventDefault(); actions.fullscreen(); return; }
+  if (k === '+' || k === '=') { zoomAt(zoom * 1.2); return; }
+  if (k === '-' || k === '_') { zoomAt(zoom / 1.2); return; }
+  if (k === '0') { fitView(); return; }
+  if (!sel() || settings.locked) return;
+  const st = e.shiftKey ? 0.25 : 0.05;
+  if (k === 'ArrowLeft') { e.preventDefault(); nudge(-st, 0); }
+  else if (k === 'ArrowRight') { e.preventDefault(); nudge(st, 0); }
+  else if (k === 'ArrowUp') { e.preventDefault(); nudge(0, -st); }
+  else if (k === 'ArrowDown') { e.preventDefault(); nudge(0, st); }
+  else if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); deleteSel(); }
+  else if (k === 'r' || k === 'R') { e.preventDefault(); rotateStep(); }
+  else if (k === 'v' || k === 'V') { e.preventDefault(); flipSel(); }
+});
+
+if (window.ResizeObserver) new ResizeObserver(renderSoon).observe(stageEl);
+window.addEventListener('resize', renderSoon);
+window.addEventListener('orientationchange', () => setTimeout(renderSoon, 200));
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(renderSoon);
+
+/* ====================== Indlejret visning ====================== */
+let bannerClosed = false;
+function updateEmbedBanner() {
+  if (!inIframe || bannerClosed) return;
+  // Vis tilbuddet om fuld skærm, når rammen er lille i forhold til skærmen
+  const small = window.innerHeight < Math.min(520, (screen.height || 800) * 0.6) || window.innerWidth < 340;
+  $('embed-banner').classList.toggle('hidden', !small);
+}
+if (inIframe) {
+  $('tb-fs-label').textContent = 'Fuld skærm ↗';
+  $('tb-fs').title = 'Åbn bordplanen i fuld skærm (ny fane)';
+  window.addEventListener('resize', updateEmbedBanner);
+}
+
+/* ====================== Start ====================== */
+(function init() {
+  if (!loadFromHash()) generateFromGuests(60, true);
+  $('guest-input').value = state.guests || 60;
+  $('ev-title').value = state.title;
+  $('ev-date').value = state.date;
+  $('paper').value = settings.paper;
+  $('orient').value = settings.orient || 'auto';
+  $('per-table').value = state.perTable || 6;
+  $('tg-logo').checked = settings.logo;
+  syncDanceInputs();
+  updateUI(); render();
+  updateEmbedBanner();
+})();
+</script>
+</body>
+</html>
