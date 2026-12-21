@@ -1351,8 +1351,8 @@ function buildPlan(o) {
     else if (d.wall === 'bottom') { lx = (a + b) / 2; ly = wy - inset; }
     else if (d.wall === 'left') {
       lx = wx + inset; ly = (a + b) / 2; rot = -90;   // læses nedefra og op
-      // "Dør ud" står inde i salen lige under døren, så den ikke ligger oven i slaglinjen fra døren mod scenen
-      if (d.outward) ly = b + lab.length * df * 0.32 + 3 * u;
+      // "Dør ud" står i selve døråbningen
+      if (d.outward) lx = wx;
     }
     else { lx = wx - inset; ly = (a + b) / 2; rot = 90; }
     s += `<text x="${r(lx)}" y="${r(ly)}" dy="0.35em" text-anchor="middle"${rot ? ` transform="rotate(${rot} ${r(lx)} ${r(ly)})"` : ''} font-size="${r(df)}" font-weight="600" fill="#4a4f57" style="pointer-events:none" ${FS}>${d.label || 'Dør'}</text>`;
